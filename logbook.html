@@ -422,8 +422,8 @@
         }
 
         /* ── FLIGHT TIME (h:mm boxes + two-handle slider, 0h to 20h+) ── */
-        :root { --ft-track: rgb(70, 70, 70); }
-        [data-theme="light"] { --ft-track: rgb(195, 195, 195); }
+        :root { --ft-track: rgb(70, 70, 70); --ft-fill: var(--text-muted); }
+        [data-theme="light"] { --ft-track: rgb(195, 195, 195); --ft-fill: #a5a5a5; }
         .filter-section.ft-section { margin: 10px 0 4px; }   /* 10px between sections, like the rest of the tab */
         .ft-head { display: flex; align-items: baseline; justify-content: space-between; }
         .ft-clear { padding: 0; background: none; border: none; cursor: pointer;
@@ -436,7 +436,7 @@
         .ft-inputs input[type="text"] { min-width: 0; height: 23px; }
         .ft-slider { position: relative; height: 14px; margin: 6px 5px 0; }
         .ft-track { position: absolute; left: 0; right: 0; top: 6px; height: 2px; background: var(--ft-track); }
-        .ft-fill { position: absolute; top: 0; height: 100%; background: var(--text-muted); }
+        .ft-fill { position: absolute; top: 0; height: 100%; background: var(--ft-fill); }
         .ft-slider.ft-on .ft-fill { background: var(--accent-green); }
         /* Two native ranges stacked on one track; only their thumbs take the mouse.
            They overhang by half a thumb (5px) so thumb centres line up with the track's 0–100%. */
