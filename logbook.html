@@ -435,7 +435,7 @@
         .ft-head { display: flex; align-items: baseline; justify-content: space-between; }
         .ft-readout { font-family: var(--font-mono); font-size: 10px; color: var(--text-muted); }
         .ft-readout.ft-on { color: var(--accent-green); }
-        .ft-slider { position: relative; height: 32px; margin: 4px 6px 0; }
+        .ft-slider { position: relative; height: 32px; margin: 9px 6px 0; }
         .ft-hist { position: absolute; left: 0; top: 0; width: 100%; height: 20px; display: block; overflow: visible; }
         .ft-hist rect { fill: var(--ft-bin-off); }
         .ft-hist rect.ft-in { fill: var(--ft-bin); }
@@ -444,22 +444,22 @@
         .ft-fill { position: absolute; top: 0; height: 100%; background: var(--text-muted); }
         .ft-slider.ft-on .ft-fill { background: var(--accent-green); }
         /* Two native ranges stacked on one track; only their thumbs take the mouse.
-           They overhang by half a thumb so thumb centres line up with the histogram's 0–100%. */
+           They overhang by half a thumb (3.5px) so thumb centres line up with the histogram's 0–100%. */
         .ft-slider input[type="range"] {
             -webkit-appearance: none; appearance: none;
-            position: absolute; left: -5px; top: 19px; width: calc(100% + 10px); height: 12px;
+            position: absolute; left: -3.5px; top: 19px; width: calc(100% + 7px); height: 12px;
             margin: 0; padding: 0; background: transparent; outline: none; pointer-events: none;
         }
         .ft-slider input[type="range"]::-webkit-slider-runnable-track { height: 12px; background: transparent; border: none; }
         .ft-slider input[type="range"]::-moz-range-track { height: 12px; background: transparent; border: none; }
         .ft-slider input[type="range"]::-webkit-slider-thumb {
             -webkit-appearance: none; appearance: none; pointer-events: auto; cursor: grab;
-            width: 10px; height: 10px; margin-top: 1px; box-sizing: border-box;
+            width: 7px; height: 7px; margin-top: 2.5px; box-sizing: border-box;
             border-radius: 50%; background: var(--bg-dark); border: 1px solid var(--text-main);
         }
         .ft-slider input[type="range"]::-moz-range-thumb {
             pointer-events: auto; cursor: grab;
-            width: 10px; height: 10px; box-sizing: border-box;
+            width: 7px; height: 7px; box-sizing: border-box;
             border-radius: 50%; background: var(--bg-dark); border: 1px solid var(--text-main);
         }
         .ft-slider input[type="range"]:active::-webkit-slider-thumb { cursor: grabbing; background: var(--text-main); }
@@ -1468,8 +1468,8 @@
             <div class="ft-slider" id="ft-slider">
                 <svg class="ft-hist" id="ft-hist" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"></svg>
                 <div class="ft-track"><div class="ft-fill" id="ft-fill"></div></div>
-                <input type="range" id="ft-min" min="0" max="60" step="5" value="0" aria-label="Shortest flight time">
-                <input type="range" id="ft-max" min="0" max="60" step="5" value="60" aria-label="Longest flight time">
+                <input type="range" id="ft-min" min="0" max="60" step="30" value="0" aria-label="Shortest flight time">
+                <input type="range" id="ft-max" min="0" max="60" step="30" value="60" aria-label="Longest flight time">
             </div>
             <div class="ft-scale"><span id="ft-scale-min">0h</span><span id="ft-scale-max"></span></div>
         </div>
@@ -1629,7 +1629,7 @@ var flightLayers = [];
 var airportMarkers = []; 
 
 var airportLabelGroup = null;
-var labelsVisible = false;
+var labelsVisible = true;    // ICAO labels on by default
 
 var tpLayers = [];      // all TP oval polylines
 var tpVisible = true;   // toggle state
@@ -1823,7 +1823,7 @@ var AirportLabelLayer = L.Layer.extend({
 // ═══════════════════════════════════════════════════════════
 // CIRCLE VISIBILITY LOGIC
 // ═══════════════════════════════════════════════════════════
-var circleMode = 'show';   // airport dots on by default (button cycles show → hide → auto)
+var circleMode = 'auto';
 
 var airportDotStyle = {
     dark:  { fillColor: '#7b8794', stroke: false },
@@ -1945,7 +1945,9 @@ window.updateCircles = function() {
         marker.setStyle(Object.assign({ fillOpacity: op, opacity: dotStyle.stroke ? op : 0 }, dotStyle));
     });
 };
-window.updateCircles();   // show the right button icon before the data has loaded
+
+// Button starts with the icon for the default state
+document.getElementById('label-toggle').innerHTML = labelIcons[labelsVisible ? 'on' : 'off'];
 
 window.toggleAirportLabels = function() {
     labelsVisible = !labelsVisible;
@@ -2357,7 +2359,7 @@ window.renderAllActiveFilters = function() {
 
     var ftOn = FlightTimeFilter.isActive();
     if (ftOn) {
-        addChip('time', makeChip('date', FlightTimeFilter.label(), 'flights only', function() { FlightTimeFilter.reset(); }, null, CLOCK_ICON));
+        addChip('time', makeChip('date', FlightTimeFilter.label(), 'flights & IFATC sessions', function() { FlightTimeFilter.reset(); }, null, CLOCK_ICON));
     }
 
     var names = {};    // key -> { inc: [names], exc: [names] } for the sentence
@@ -2435,7 +2437,7 @@ window.renderAllActiveFilters = function() {
         html = 'Showing all flights and IFATC sessions.';
     } else {
         var has = function(k, which) { return names[k][which].length > 0; };
-        var flightOnly = ftOn || has('ifatc', 'exc') || has('aircraft', 'inc') || has('aircraft', 'exc') || has('org', 'inc') || has('airframe', 'inc') || has('live', 'inc');
+        var flightOnly = has('ifatc', 'exc') || has('aircraft', 'inc') || has('aircraft', 'exc') || has('org', 'inc') || has('airframe', 'inc') || has('live', 'inc');
         var atcOnly = has('station', 'inc') || has('controllers', 'inc');
         var subject;
         if (has('ifatc', 'inc')) subject = 'IFATC sessions';
@@ -2443,7 +2445,7 @@ window.renderAllActiveFilters = function() {
         else if (has('live', 'exc')) subject = flightOnly ? 'Non-live flights' : 'Non-live flights and IFATC sessions';
         else if (flightOnly) subject = 'Flights';
         else if (atcOnly) subject = 'IFATC sessions';
-        else subject = 'Flights and IFATC sessions';
+        else subject = ftOn ? 'Flights or ATC sessions' : 'Flights and IFATC sessions';
 
         var parts = [];
         if (sd && ed) parts.push(sd === ed ? 'on ' + v(niceDate(sd)) : 'from ' + v(niceDate(sd)) + ' to ' + v(niceDate(ed)));
@@ -2883,7 +2885,7 @@ var Timeline = (function() {
         var baseY = H - BASELINE_FROM_BOTTOM, maxBarH = baseY - padT;
         var colW = (W - padL - padR) / n;                 // every month gets exactly the same width
         // Bars stay thin however wide the window is (wide screens just get more air between months)
-        var barW = clamp(colW * 0.45, 1.5, 3);
+        var barW = clamp(colW * 0.45, 1.5, 4);
         var minH = Math.max(1.5, barW * 0.6);             // a month with 1 flight still shows a small pill
         var gap = clamp(barW * 0.5, 1.2, 1.5);            // space between the green and grey segments
         var maxTotal = Math.max(1, Math.max.apply(null, totals));
@@ -3084,9 +3086,9 @@ function toggleTimeline() { Timeline.toggle(); }
 
 // ═══════════════════════════════════════════════════════════
 // FLIGHT TIME FILTER — two-handle slider in the filter tab (between Airport and Remarks)
-// Range runs from 0 to the longest logged flight, rounded up to the hour, in 5-minute steps.
-// While narrowed, only flights whose time is inside the range show (IFATC sessions are hidden,
-// like the Aircraft filter does). The histogram above the slider shows how flight times spread out.
+// Range runs from 0 to the longest logged flight or IFATC session, rounded up to the hour, in 30-minute steps.
+// While narrowed, only flights and sessions whose time is inside the range show.
+// The histogram above the slider shows how those times spread out.
 // ═══════════════════════════════════════════════════════════
 function flightMinutes(f) {
     if (f._mins !== undefined) return f._mins;
@@ -3145,7 +3147,6 @@ var FlightTimeFilter = (function() {
         durations = [];
         var longest = 0;
         flights.forEach(function(f) {
-            if (f.isATC) return;
             var m = flightMinutes(f);
             if (m === null) return;
             durations.push(m);
@@ -3214,7 +3215,6 @@ var FlightTimeFilter = (function() {
 
     function matches(f) {
         if (!active()) return true;
-        if (f.isATC) return false;
         var m = flightMinutes(f);
         return m !== null && m >= lo && m <= hi;
     }
@@ -5031,6 +5031,7 @@ Promise.all([
             var drawnLayers = L.layerGroup().addTo(map);
             
             airportLabelGroup = new AirportLabelLayer();
+            if (labelsVisible) airportLabelGroup.addTo(map);
 
             function renderMap(filteredFlights) {
                 window.closeAllFlightDetails(); 
