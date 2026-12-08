@@ -421,51 +421,56 @@
             background: var(--text-main); color: var(--bg-dark); 
         }
 
-        /* ── FLIGHT TIME (two-handle slider over a small histogram of flight lengths) ── */
+        /* ── FLIGHT TIME (h:mm boxes + two-handle slider, 0h to 20h+) ── */
         :root {
-            --ft-bin: rgb(92, 92, 92);         /* histogram bars */
-            --ft-bin-off: rgb(58, 58, 58);     /* bars outside the chosen range */
-            --ft-track: rgb(70, 70, 70);
+            --ft-thumb: rgb(226, 226, 226);
+            --ft-thumb-brd: rgb(20, 20, 20);
+            --ft-fill: rgb(226, 226, 226);
         }
         [data-theme="light"] {
-            --ft-bin: rgb(165, 165, 165);
-            --ft-bin-off: rgb(205, 205, 205);
-            --ft-track: rgb(195, 195, 195);
+            --ft-thumb: rgb(250, 250, 250);
+            --ft-thumb-brd: rgb(120, 120, 120);
+            --ft-fill: rgb(120, 120, 120);
         }
+        .filter-section.ft-section { margin: 10px 0 12px; }
         .ft-head { display: flex; align-items: baseline; justify-content: space-between; }
-        .ft-readout { font-family: var(--font-mono); font-size: 10px; color: var(--text-muted); }
-        .ft-readout.ft-on { color: var(--accent-green); }
-        .ft-slider { position: relative; height: 32px; margin: 9px 6px 0; }
-        .ft-hist { position: absolute; left: 0; top: 0; width: 100%; height: 20px; display: block; overflow: visible; }
-        .ft-hist rect { fill: var(--ft-bin-off); }
-        .ft-hist rect.ft-in { fill: var(--ft-bin); }
-        .ft-hist.ft-on rect.ft-in { fill: var(--tl-sel); }
-        .ft-track { position: absolute; left: 0; right: 0; top: 24px; height: 2px; background: var(--ft-track); }
-        .ft-fill { position: absolute; top: 0; height: 100%; background: var(--text-muted); }
-        .ft-slider.ft-on .ft-fill { background: var(--accent-green); }
-        /* Two native ranges stacked on one track; only their thumbs take the mouse.
-           They overhang by half a thumb (3.5px) so thumb centres line up with the histogram's 0–100%. */
+        .ft-clear { padding: 0; background: none; border: none; cursor: pointer;
+                    font-family: var(--font-mono); font-size: 10px; color: var(--text-muted);
+                    text-decoration: underline; text-underline-offset: 2px; }
+        .ft-clear:hover { color: var(--text-main); }
+        .ft-clear[hidden] { display: none; }
+        .ft-inputs { margin-bottom: 0; gap: 8px; }
+        .ft-inputs input[type="text"] { min-width: 0; }
+        .ft-slider { position: relative; height: 22px; margin: 8px 6px 0; }
+        .ft-track { position: absolute; left: 0; right: 0; top: 8px; height: 6px; box-sizing: border-box;
+                    background: var(--bg-light); border: 1px solid var(--border-main); border-radius: 1px; }
+        .ft-fill { position: absolute; top: -1px; bottom: -1px; background: var(--ft-fill); }
+        /* Two native ranges stacked on one track; only their handles take the mouse.
+           They overhang by half a handle (6px) so handle centres line up with the track's 0–100%. */
         .ft-slider input[type="range"] {
             -webkit-appearance: none; appearance: none;
-            position: absolute; left: -3.5px; top: 19px; width: calc(100% + 7px); height: 12px;
+            position: absolute; left: -6px; top: 0; width: calc(100% + 12px); height: 22px;
             margin: 0; padding: 0; background: transparent; outline: none; pointer-events: none;
         }
-        .ft-slider input[type="range"]::-webkit-slider-runnable-track { height: 12px; background: transparent; border: none; }
-        .ft-slider input[type="range"]::-moz-range-track { height: 12px; background: transparent; border: none; }
+        .ft-slider input[type="range"]::-webkit-slider-runnable-track { height: 22px; background: transparent; border: none; }
+        .ft-slider input[type="range"]::-moz-range-track { height: 22px; background: transparent; border: none; }
         .ft-slider input[type="range"]::-webkit-slider-thumb {
             -webkit-appearance: none; appearance: none; pointer-events: auto; cursor: grab;
-            width: 7px; height: 7px; margin-top: 2.5px; box-sizing: border-box;
-            border-radius: 50%; background: var(--bg-dark); border: 1px solid var(--text-main);
+            width: 12px; height: 20px; margin-top: 1px; box-sizing: border-box;
+            border-radius: 3px; background: var(--ft-thumb); border: 1px solid var(--ft-thumb-brd);
         }
         .ft-slider input[type="range"]::-moz-range-thumb {
             pointer-events: auto; cursor: grab;
-            width: 7px; height: 7px; box-sizing: border-box;
-            border-radius: 50%; background: var(--bg-dark); border: 1px solid var(--text-main);
+            width: 12px; height: 20px; box-sizing: border-box;
+            border-radius: 3px; background: var(--ft-thumb); border: 1px solid var(--ft-thumb-brd);
         }
-        .ft-slider input[type="range"]:active::-webkit-slider-thumb { cursor: grabbing; background: var(--text-main); }
-        .ft-slider input[type="range"]:active::-moz-range-thumb { cursor: grabbing; background: var(--text-main); }
-        .ft-slider input[type="range"]:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 2px var(--border-faint); }
-        .ft-scale { display: flex; justify-content: space-between; margin: 1px 2px 0; font-family: var(--font-mono); font-size: 8px; color: var(--border-main); }
+        .ft-slider input[type="range"]:active::-webkit-slider-thumb { cursor: grabbing; }
+        .ft-slider input[type="range"]:active::-moz-range-thumb { cursor: grabbing; }
+        .ft-slider input[type="range"]:focus-visible::-webkit-slider-thumb { outline: 1px solid var(--accent-green); outline-offset: 1px; }
+        .ft-scale { position: relative; height: 12px; margin: 6px 6px 0; font-family: var(--font-mono); font-size: 9px; color: var(--text-muted); }
+        .ft-scale span { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; }
+        .ft-scale span:first-child { transform: translateX(-6px); }      /* flush with the track's left end */
+        .ft-scale span:last-child { transform: translateX(calc(-100% + 6px)); }
 
         /* ── ACTIVE FILTERS (bottom of the filter sidebar) ── */
         .af-sentence { font-family: var(--font-mono); font-size: 11px; line-height: 16px; color: var(--text-muted); }
@@ -1463,15 +1468,19 @@
             </label>
         </div>
 
-        <div class="filter-section">
-            <div class="filter-header-row ft-head"><span class="filter-label">Flight Time</span><span class="ft-readout" id="ft-readout">Any</span></div>
-            <div class="ft-slider" id="ft-slider">
-                <svg class="ft-hist" id="ft-hist" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"></svg>
-                <div class="ft-track"><div class="ft-fill" id="ft-fill"></div></div>
-                <input type="range" id="ft-min" min="0" max="60" step="30" value="0" aria-label="Shortest flight time">
-                <input type="range" id="ft-max" min="0" max="60" step="30" value="60" aria-label="Longest flight time">
+        <div class="filter-section ft-section">
+            <div class="filter-header-row ft-head"><span class="filter-label">Flight Time</span><button type="button" class="ft-clear" id="ft-clear" hidden>Clear</button></div>
+            <div class="date-row ft-inputs">
+                <input type="text" id="ft-lo-text" placeholder="0:00" inputmode="numeric" maxlength="6" aria-label="Shortest flight time (h:mm)">
+                <span>-</span>
+                <input type="text" id="ft-hi-text" placeholder="20:00+" inputmode="numeric" maxlength="6" aria-label="Longest flight time (h:mm)">
             </div>
-            <div class="ft-scale"><span id="ft-scale-min">0h</span><span id="ft-scale-max"></span></div>
+            <div class="ft-slider" id="ft-slider">
+                <div class="ft-track"><div class="ft-fill" id="ft-fill"></div></div>
+                <input type="range" id="ft-min" min="0" max="1200" step="30" value="0" aria-label="Shortest flight time">
+                <input type="range" id="ft-max" min="0" max="1200" step="30" value="1200" aria-label="Longest flight time">
+            </div>
+            <div class="ft-scale"><span style="left:0%">0h</span><span style="left:25%">5h</span><span style="left:50%">10h</span><span style="left:75%">15h</span><span style="left:100%">20h+</span></div>
         </div>
 
         <div class="filter-section">
@@ -3086,9 +3095,9 @@ function toggleTimeline() { Timeline.toggle(); }
 
 // ═══════════════════════════════════════════════════════════
 // FLIGHT TIME FILTER — two-handle slider in the filter tab (between Airport and Remarks)
-// Range runs from 0 to the longest logged flight or IFATC session, rounded up to the hour, in 30-minute steps.
-// While narrowed, only flights and sessions whose time is inside the range show.
-// The histogram above the slider shows how those times spread out.
+// Type h:mm into either box, or drag the handles (30-minute steps). The scale runs 0h to 20h+,
+// where the top end means "no upper limit". While narrowed, only flights and IFATC sessions whose
+// logged time is inside the range show.
 // ═══════════════════════════════════════════════════════════
 function flightMinutes(f) {
     if (f._mins !== undefined) return f._mins;
@@ -3103,20 +3112,33 @@ function fmtHuman(mins) {
 }
 
 var FlightTimeFilter = (function() {
-    var BINS = 36;
-    var bound = 60, lo = 0, hi = 60, durations = [], applyTimer = 0, bound0 = false;
+    var BOUND = 20 * 60;           // 20h: the top of the scale means "20h or longer"
+    var lo = 0, hi = BOUND, applyTimer = 0;
     var els = {};
 
-    function active() { return lo > 0 || hi < bound; }
+    function active() { return lo > 0 || hi < BOUND; }
+
+    // "1:30", "1.30", "1h30", "130", "90m", "2" -> minutes; null if unreadable
+    function parseTime(v) {
+        v = String(v || '').trim().toLowerCase().replace('+', '');
+        if (!v) return null;
+        var m;
+        if ((m = /^(\d{1,3})\s*m$/.exec(v))) return +m[1];
+        v = v.replace(/[.,h ]/, ':').replace(/[^\d:]/g, '');
+        if (/^\d{1,2}$/.test(v)) return +v * 60;
+        if (/^\d{3,4}$/.test(v)) return (+v.slice(0, -2)) * 60 + Math.min(59, +v.slice(-2));
+        if ((m = /^(\d{1,2}):(\d{0,2})$/.exec(v))) return (+m[1]) * 60 + Math.min(59, +(m[2] || 0));
+        return null;
+    }
 
     function init() {
         els.slider = document.getElementById('ft-slider');
         if (!els.slider) return;
         els.min = document.getElementById('ft-min'); els.max = document.getElementById('ft-max');
-        els.fill = document.getElementById('ft-fill'); els.hist = document.getElementById('ft-hist');
-        els.readout = document.getElementById('ft-readout'); els.scaleMax = document.getElementById('ft-scale-max');
+        els.fill = document.getElementById('ft-fill'); els.clear = document.getElementById('ft-clear');
+        els.loText = document.getElementById('ft-lo-text'); els.hiText = document.getElementById('ft-hi-text');
 
-        function onInput(which) {
+        function onSlide(which) {
             var a = +els.min.value, b = +els.max.value;
             if (a > b) { if (which === 'min') els.min.value = a = b; else els.max.value = b = a; }   // handles can't cross
             lo = a; hi = b;
@@ -3127,11 +3149,29 @@ var FlightTimeFilter = (function() {
             clearTimeout(applyTimer);
             applyTimer = setTimeout(commit, 140);    // redraw the map while dragging, but not on every pixel
         }
-        els.min.addEventListener('input', function() { onInput('min'); });
-        els.max.addEventListener('input', function() { onInput('max'); });
+        els.min.addEventListener('input', function() { onSlide('min'); });
+        els.max.addEventListener('input', function() { onSlide('max'); });
         els.min.addEventListener('change', function() { clearTimeout(applyTimer); commit(); });
         els.max.addEventListener('change', function() { clearTimeout(applyTimer); commit(); });
-        if (window.ResizeObserver) new ResizeObserver(drawHist).observe(els.slider);
+
+        // Typed times: any minute is fine (the handles just sit at the nearest half hour)
+        function onType(which) {
+            var el = which === 'lo' ? els.loText : els.hiText;
+            var v = parseTime(el.value);
+            if (which === 'lo') lo = v === null ? 0 : Math.min(Math.max(0, v), BOUND);
+            else hi = v === null ? BOUND : Math.min(Math.max(0, v), BOUND);
+            if (lo > hi) { if (which === 'lo') hi = lo; else lo = hi; }
+            els.min.value = lo; els.max.value = hi;
+            paint();
+            commit();
+        }
+        els.loText.addEventListener('change', function() { onType('lo'); });
+        els.hiText.addEventListener('change', function() { onType('hi'); });
+        [els.loText, els.hiText].forEach(function(el) {
+            el.addEventListener('keydown', function(e) { if (e.key === 'Enter') { e.preventDefault(); el.blur(); } });
+        });
+        els.clear.addEventListener('click', function() { reset(); });
+        paint();
     }
 
     function commit() {
@@ -3140,90 +3180,40 @@ var FlightTimeFilter = (function() {
         if (window.applyFiltersGlobal) window.applyFiltersGlobal();
     }
 
-    // flights: every logged entry. Called once the logbook has loaded, and again when a flight is logged.
-    function setData(flights) {
-        if (!els.slider) return;
-        var wasFull = !active();
-        durations = [];
-        var longest = 0;
-        flights.forEach(function(f) {
-            var m = flightMinutes(f);
-            if (m === null) return;
-            durations.push(m);
-            if (m > longest) longest = m;
-        });
-        bound = Math.max(60, Math.ceil(longest / 60) * 60);
-        if (wasFull || !bound0) { lo = 0; hi = bound; }
-        else { lo = Math.min(lo, bound); hi = Math.min(hi, bound); }
-        bound0 = true;
-        [els.min, els.max].forEach(function(el) { el.max = bound; });
-        els.min.value = lo; els.max.value = hi;
-        els.scaleMax.textContent = (bound / 60) + 'h';
-        paint();
-        drawHist();
-    }
-
-    function drawHist() {
-        if (!els.hist) return;
-        var W = els.hist.clientWidth || els.slider.clientWidth, H = 20;
-        if (!W) return;
-        var counts = new Array(BINS).fill(0), binSize = bound / BINS;
-        durations.forEach(function(m) { counts[Math.min(BINS - 1, Math.floor(m / binSize))]++; });
-        var maxC = Math.max(1, Math.max.apply(null, counts));
-        var colW = W / BINS, barW = Math.max(1, Math.min(colW - 1.5, 4)), out = [];
-        for (var i = 0; i < BINS; i++) {
-            if (!counts[i]) continue;
-            var h = Math.max(1.5, Math.sqrt(counts[i] / maxC) * H);   // sqrt so the rare long flights still show
-            var x = (i + 0.5) * colW - barW / 2;
-            out.push('<rect data-lo="' + (i * binSize) + '" data-hi="' + ((i + 1) * binSize) + '" x="' + x.toFixed(2) + '" y="' + (H - h).toFixed(2) +
-                     '" width="' + barW.toFixed(2) + '" height="' + h.toFixed(2) + '" rx="' + (barW / 2).toFixed(2) + '"/>');
-        }
-        els.hist.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
-        els.hist.innerHTML = out.join('');
-        paintHist();
-    }
-
-    function paintHist() {
-        els.hist.classList.toggle('ft-on', active());
-        Array.prototype.forEach.call(els.hist.querySelectorAll('rect'), function(r) {
-            var a = +r.getAttribute('data-lo'), b = +r.getAttribute('data-hi');
-            r.classList.toggle('ft-in', b > lo && a < hi || (a === hi && hi === lo));
-        });
-    }
-
     function paint() {
-        var on = active();
-        els.fill.style.left = (lo / bound * 100) + '%';
-        els.fill.style.width = ((hi - lo) / bound * 100) + '%';
-        els.slider.classList.toggle('ft-on', on);
-        els.readout.classList.toggle('ft-on', on);
-        els.readout.textContent = on ? label() : 'Any';
-        paintHist();
+        els.fill.style.left = (lo / BOUND * 100) + '%';
+        els.fill.style.width = ((hi - lo) / BOUND * 100) + '%';
+        els.clear.hidden = !active();
+        // Empty boxes (showing the 0:00 / 20:00+ placeholders) mean "no limit" on that side
+        if (document.activeElement !== els.loText) els.loText.value = lo > 0 ? fmtHM(lo) : '';
+        if (document.activeElement !== els.hiText) els.hiText.value = hi < BOUND ? fmtHM(hi) : '';
     }
 
     // "1:30 – 4:00", "≥ 2:00", "≤ 1:00"
     function label() {
-        if (lo > 0 && hi < bound) return lo === hi ? fmtHM(lo) : fmtHM(lo) + ' – ' + fmtHM(hi);
+        if (lo > 0 && hi < BOUND) return lo === hi ? fmtHM(lo) : fmtHM(lo) + ' – ' + fmtHM(hi);
         return lo > 0 ? '≥ ' + fmtHM(lo) : '≤ ' + fmtHM(hi);
     }
 
     // For the sentence at the bottom of the filter tab
     function sentence() {
-        if (lo > 0 && hi < bound) return lo === hi ? 'lasting ' + fmtHuman(lo) : 'lasting ' + fmtHuman(lo) + ' to ' + fmtHuman(hi);
+        if (lo > 0 && hi < BOUND) return lo === hi ? 'lasting ' + fmtHuman(lo) : 'lasting ' + fmtHuman(lo) + ' to ' + fmtHuman(hi);
         return lo > 0 ? 'lasting at least ' + fmtHuman(lo) : 'lasting up to ' + fmtHuman(hi);
     }
 
+    // Flights and IFATC sessions alike, by their logged time
     function matches(f) {
         if (!active()) return true;
         var m = flightMinutes(f);
-        return m !== null && m >= lo && m <= hi;
+        return m !== null && m >= lo && (hi >= BOUND || m <= hi);
     }
 
     // Back to the full range. silent: don't re-filter (the caller does it).
     function reset(silent) {
         if (!els.slider) return;
-        lo = 0; hi = bound;
+        lo = 0; hi = BOUND;
         els.min.value = lo; els.max.value = hi;
+        els.loText.value = ''; els.hiText.value = '';
         paint();
         syncTimeFilterHistory();
         if (!silent) {
@@ -3231,6 +3221,8 @@ var FlightTimeFilter = (function() {
             if (window.applyFiltersGlobal) window.applyFiltersGlobal();
         }
     }
+
+    function setData() { }   // the scale is fixed at 0–20h+, so nothing depends on the logged flights
 
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
     else init();
