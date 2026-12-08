@@ -422,55 +422,48 @@
         }
 
         /* ── FLIGHT TIME (h:mm boxes + two-handle slider, 0h to 20h+) ── */
-        :root {
-            --ft-thumb: rgb(226, 226, 226);
-            --ft-thumb-brd: rgb(20, 20, 20);
-            --ft-fill: rgb(226, 226, 226);
-        }
-        [data-theme="light"] {
-            --ft-thumb: rgb(250, 250, 250);
-            --ft-thumb-brd: rgb(120, 120, 120);
-            --ft-fill: rgb(120, 120, 120);
-        }
-        .filter-section.ft-section { margin: 10px 0 12px; }
+        :root { --ft-track: rgb(70, 70, 70); }
+        [data-theme="light"] { --ft-track: rgb(195, 195, 195); }
+        .filter-section.ft-section { margin: 10px 0 4px; }   /* 10px between sections, like the rest of the tab */
         .ft-head { display: flex; align-items: baseline; justify-content: space-between; }
         .ft-clear { padding: 0; background: none; border: none; cursor: pointer;
                     font-family: var(--font-mono); font-size: 10px; color: var(--text-muted);
                     text-decoration: underline; text-underline-offset: 2px; }
         .ft-clear:hover { color: var(--text-main); }
         .ft-clear[hidden] { display: none; }
-        .ft-inputs { margin-bottom: 0; gap: 8px; }
-        .ft-inputs input[type="text"] { min-width: 0; }
-        .ft-slider { position: relative; height: 22px; margin: 8px 6px 0; }
-        .ft-track { position: absolute; left: 0; right: 0; top: 8px; height: 6px; box-sizing: border-box;
-                    background: var(--bg-light); border: 1px solid var(--border-main); border-radius: 1px; }
-        .ft-fill { position: absolute; top: -1px; bottom: -1px; background: var(--ft-fill); }
-        /* Two native ranges stacked on one track; only their handles take the mouse.
-           They overhang by half a handle (6px) so handle centres line up with the track's 0–100%. */
+        /* Same rhythm as the search fields: 4px under the label, 23px tall boxes */
+        .ft-inputs { margin: 0; padding-top: 2px; gap: 8px; }
+        .ft-inputs input[type="text"] { min-width: 0; height: 23px; }
+        .ft-slider { position: relative; height: 14px; margin: 6px 5px 0; }
+        .ft-track { position: absolute; left: 0; right: 0; top: 6px; height: 2px; background: var(--ft-track); }
+        .ft-fill { position: absolute; top: 0; height: 100%; background: var(--text-muted); }
+        .ft-slider.ft-on .ft-fill { background: var(--accent-green); }
+        /* Two native ranges stacked on one track; only their thumbs take the mouse.
+           They overhang by half a thumb (5px) so thumb centres line up with the track's 0–100%. */
         .ft-slider input[type="range"] {
             -webkit-appearance: none; appearance: none;
-            position: absolute; left: -6px; top: 0; width: calc(100% + 12px); height: 22px;
+            position: absolute; left: -5px; top: 0; width: calc(100% + 10px); height: 14px;
             margin: 0; padding: 0; background: transparent; outline: none; pointer-events: none;
         }
-        .ft-slider input[type="range"]::-webkit-slider-runnable-track { height: 22px; background: transparent; border: none; }
-        .ft-slider input[type="range"]::-moz-range-track { height: 22px; background: transparent; border: none; }
+        .ft-slider input[type="range"]::-webkit-slider-runnable-track { height: 14px; background: transparent; border: none; }
+        .ft-slider input[type="range"]::-moz-range-track { height: 14px; background: transparent; border: none; }
         .ft-slider input[type="range"]::-webkit-slider-thumb {
             -webkit-appearance: none; appearance: none; pointer-events: auto; cursor: grab;
-            width: 12px; height: 20px; margin-top: 1px; box-sizing: border-box;
-            border-radius: 3px; background: var(--ft-thumb); border: 1px solid var(--ft-thumb-brd);
+            width: 10px; height: 10px; margin-top: 2px; box-sizing: border-box;
+            border-radius: 50%; background: var(--bg-dark); border: 1px solid var(--text-main);
         }
         .ft-slider input[type="range"]::-moz-range-thumb {
             pointer-events: auto; cursor: grab;
-            width: 12px; height: 20px; box-sizing: border-box;
-            border-radius: 3px; background: var(--ft-thumb); border: 1px solid var(--ft-thumb-brd);
+            width: 10px; height: 10px; box-sizing: border-box;
+            border-radius: 50%; background: var(--bg-dark); border: 1px solid var(--text-main);
         }
-        .ft-slider input[type="range"]:active::-webkit-slider-thumb { cursor: grabbing; }
-        .ft-slider input[type="range"]:active::-moz-range-thumb { cursor: grabbing; }
-        .ft-slider input[type="range"]:focus-visible::-webkit-slider-thumb { outline: 1px solid var(--accent-green); outline-offset: 1px; }
-        .ft-scale { position: relative; height: 12px; margin: 6px 6px 0; font-family: var(--font-mono); font-size: 9px; color: var(--text-muted); }
+        .ft-slider input[type="range"]:active::-webkit-slider-thumb { cursor: grabbing; background: var(--text-main); }
+        .ft-slider input[type="range"]:active::-moz-range-thumb { cursor: grabbing; background: var(--text-main); }
+        .ft-slider input[type="range"]:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 2px var(--border-faint); }
+        .ft-scale { position: relative; height: 10px; margin: 2px 5px 0; font-family: var(--font-mono); font-size: 8px; color: var(--border-main); }
         .ft-scale span { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; }
-        .ft-scale span:first-child { transform: translateX(-6px); }      /* flush with the track's left end */
-        .ft-scale span:last-child { transform: translateX(calc(-100% + 6px)); }
+        .ft-scale span:first-child { transform: translateX(-5px); }      /* flush with the left end */
+        .ft-scale span:last-child { transform: translateX(calc(-100% + 5px)); }
 
         /* ── ACTIVE FILTERS (bottom of the filter sidebar) ── */
         .af-sentence { font-family: var(--font-mono); font-size: 11px; line-height: 16px; color: var(--text-muted); }
@@ -1480,7 +1473,7 @@
                 <input type="range" id="ft-min" min="0" max="1200" step="30" value="0" aria-label="Shortest flight time">
                 <input type="range" id="ft-max" min="0" max="1200" step="30" value="1200" aria-label="Longest flight time">
             </div>
-            <div class="ft-scale"><span style="left:0%">0h</span><span style="left:25%">5h</span><span style="left:50%">10h</span><span style="left:75%">15h</span><span style="left:100%">20h+</span></div>
+            <div class="ft-scale"><span style="left:0%">0h</span><span style="left:10%">2h</span><span style="left:20%">4h</span><span style="left:30%">6h</span><span style="left:40%">8h</span><span style="left:50%">10h</span><span style="left:60%">12h</span><span style="left:70%">14h</span><span style="left:80%">16h</span><span style="left:90%">18h</span><span style="left:100%">20h+</span></div>
         </div>
 
         <div class="filter-section">
@@ -3184,6 +3177,7 @@ var FlightTimeFilter = (function() {
         els.fill.style.left = (lo / BOUND * 100) + '%';
         els.fill.style.width = ((hi - lo) / BOUND * 100) + '%';
         els.clear.hidden = !active();
+        els.slider.classList.toggle('ft-on', active());
         // Empty boxes (showing the 0:00 / 20:00+ placeholders) mean "no limit" on that side
         if (document.activeElement !== els.loText) els.loText.value = lo > 0 ? fmtHM(lo) : '';
         if (document.activeElement !== els.hiText) els.hiText.value = hi < BOUND ? fmtHM(hi) : '';
