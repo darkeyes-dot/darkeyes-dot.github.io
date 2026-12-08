@@ -1608,8 +1608,8 @@ var map = L.map('map', {
     preferCanvas: true,   // draw routes / circles on a canvas instead of thousands of SVG nodes
     minZoom: 2, 
     zoomSnap: 0.25,             // the map can rest between levels, in quarter steps
-    zoomDelta: 0.5,             // each +/− or keyboard press moves half a level
-    wheelPxPerZoomLevel: 120,   // scrolling zooms more gradually (default is 60)
+    zoomDelta: 0.125,             // each +/− or keyboard press moves half a level
+    wheelPxPerZoomLevel: 90,   // scrolling zooms more gradually (default is 60)
     maxBounds: mapBounds, 
     maxBoundsViscosity: 1.0,
     zoomControl: false,
