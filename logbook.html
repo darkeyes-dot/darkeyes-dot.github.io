@@ -422,8 +422,8 @@
         }
 
         /* ── FLIGHT TIME (h:mm boxes + two-handle slider, 0h to 20h+) ── */
-        :root { --ft-track: rgb(70, 70, 70); --ft-fill: var(--text-muted); }
-        [data-theme="light"] { --ft-track: rgb(195, 195, 195); --ft-fill: #a5a5a5; }
+        :root { --ft-track: rgb(70, 70, 70); --ft-fill: var(--text-muted); --ft-thumb: #969696; }
+        [data-theme="light"] { --ft-track: #a5a5a5; --ft-fill: #a5a5a5; --ft-thumb: #a5a5a5; }
         .filter-section.ft-section { margin: 10px 0 4px; }   /* 10px between sections, like the rest of the tab */
         .ft-head { display: flex; align-items: baseline; justify-content: space-between; }
         .ft-clear { padding: 0; background: none; border: none; cursor: pointer;
@@ -450,15 +450,15 @@
         .ft-slider input[type="range"]::-webkit-slider-thumb {
             -webkit-appearance: none; appearance: none; pointer-events: auto; cursor: grab;
             width: 10px; height: 10px; margin-top: 2px; box-sizing: border-box;
-            border-radius: 50%; background: var(--bg-dark); border: 3px solid var(--text-main);   /* thicker than the 2px line; border-box keeps it 10px across */
+            border-radius: 50%; background: var(--bg-dark); border: 3px solid var(--ft-thumb);   /* thicker than the 2px line; border-box keeps it 10px across */
         }
         .ft-slider input[type="range"]::-moz-range-thumb {
             pointer-events: auto; cursor: grab;
             width: 10px; height: 10px; box-sizing: border-box;
-            border-radius: 50%; background: var(--bg-dark); border: 3px solid var(--text-main);   /* thicker than the 2px line; border-box keeps it 10px across */
+            border-radius: 50%; background: var(--bg-dark); border: 3px solid var(--ft-thumb);   /* thicker than the 2px line; border-box keeps it 10px across */
         }
-        .ft-slider input[type="range"]:active::-webkit-slider-thumb { cursor: grabbing; background: var(--text-main); }
-        .ft-slider input[type="range"]:active::-moz-range-thumb { cursor: grabbing; background: var(--text-main); }
+        .ft-slider input[type="range"]:active::-webkit-slider-thumb { cursor: grabbing; background: var(--ft-thumb); }
+        .ft-slider input[type="range"]:active::-moz-range-thumb { cursor: grabbing; background: var(--ft-thumb); }
         .ft-slider input[type="range"]:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 2px var(--border-faint); }
         .ft-scale { position: relative; height: 10px; margin: 2px 5px 0; font-family: var(--font-mono); font-size: 8px; color: var(--border-main); }
         .ft-scale span { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; }
