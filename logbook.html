@@ -1607,9 +1607,9 @@ var mapBounds = L.latLngBounds([[-90, -Infinity], [90, Infinity]]);
 var map = L.map('map', {
     preferCanvas: true,   // draw routes / circles on a canvas instead of thousands of SVG nodes
     minZoom: 2, 
-    zoomSnap: 0.25,             // the map can rest between levels, in quarter steps
-    zoomDelta: 0.5,             // each +/− or keyboard press moves half a level
-    wheelPxPerZoomLevel: 60,   // scrolling zooms more gradually (default is 60)
+    zoomSnap: 0.25,       // +/− buttons, keys and double-click can stop between tile levels
+    zoomDelta: 0.5,
+    scrollWheelZoom: false,   // replaced by the smooth wheel/trackpad zoom below
     maxBounds: mapBounds, 
     maxBoundsViscosity: 1.0,
     zoomControl: false,
@@ -1625,6 +1625,70 @@ var mapBaseLayer = L.tileLayer(_initTheme === 'light' ? lightTileUrl : darkTileU
 }).addTo(map);
 
 
+
+// ── Smooth wheel / trackpad zoom ──
+// Leaflet's own wheel zoom ignores scrolling that arrives while its zoom animation is still
+// running, so with fractional zoom levels big zooms feel sluggish. This collects every bit of
+// scroll into a target zoom and glides there each frame, keeping the point under the cursor
+// fixed (it drives the map the same way Leaflet's touch pinch does). It settles on the nearest
+// zoomSnap step when you stop, and only then fires zoomend, so dots/labels redraw once.
+(function () {
+    var WHEEL_SPEED = 1 / 100;   // zoom levels per pixel of mouse-wheel / two-finger scroll (~1 level per notch)
+    var PINCH_SPEED = 1 / 40;    // zoom levels per pixel of trackpad pinch (arrives as ctrl + wheel)
+    var EASE = 0.35;             // share of the remaining distance covered each frame (higher = snappier)
+    var SETTLE_MS = 120;         // pause after the last scroll before snapping and redrawing
+
+    var el = map.getContainer();
+    var target = null, mousePt = null, anchor = null, center = null, raf = 0, settleTimer = 0, active = false;
+
+    function centerFor(zoom) {
+        // keep the lat/lng under the cursor at the same screen position (anchor is read once per
+        // scroll event, not every frame, so pixel rounding can't build up as the zoom grows)
+        var half = map.getSize().divideBy(2);
+        return map.unproject(map.project(anchor, zoom).subtract(mousePt.subtract(half)), zoom);
+    }
+    // the lat/lng at a screen point, worked out from our own exact (unrounded) center and zoom
+    function latLngAt(pt) {
+        var z = map.getZoom();
+        return map.unproject(map.project(center, z).add(pt.subtract(map.getSize().divideBy(2))), z);
+    }
+
+    function step() {
+        raf = 0;
+        var z = map.getZoom();
+        var nz = z + (target - z) * EASE;
+        if (Math.abs(target - nz) < 0.003) nz = target;
+        center = centerFor(nz);
+        map._move(center, nz, { pinch: true, round: false });
+        if (nz !== target) raf = L.Util.requestAnimFrame(step);
+        else { clearTimeout(settleTimer); settleTimer = setTimeout(settle, SETTLE_MS); }
+    }
+
+    function settle() {
+        var z = map.getZoom(), snapped = map._limitZoom(z);
+        if (Math.abs(snapped - z) > 0.01) { target = snapped; raf = L.Util.requestAnimFrame(step); return; }   // glide onto the snap step
+        active = false; target = null;
+        map._move(centerFor(snapped), snapped);   // one normal zoom update, exactly on the step, so tiles load at the final level
+        map._moveEnd(true);              // zoomend + moveend: dots, labels, canvas and bounds catch up
+    }
+
+    el.addEventListener('wheel', function (e) {
+        e.preventDefault();
+        var dy = e.deltaY * (e.deltaMode === 1 ? 20 : e.deltaMode === 2 ? 400 : 1);   // lines / pages -> px
+        if (!dy) return;
+        mousePt = map.mouseEventToContainerPoint(e);
+        if (!active) { active = true; map._stop(); map._moveStart(true, false); target = map.getZoom(); center = map.getCenter(); }
+        anchor = latLngAt(mousePt);
+        target = Math.max(map.getMinZoom(), Math.min(map.getMaxZoom(), target - dy * (e.ctrlKey ? PINCH_SPEED : WHEEL_SPEED)));
+        clearTimeout(settleTimer);
+        if (!raf) raf = L.Util.requestAnimFrame(step);
+    }, { passive: false });
+})();
+
+
+
+
+    
 
 var googleSheetUrl = "https://docs.google.com/spreadsheets/d/e/2PACX-1vRlxVfQ2tN8yza3eILYJ-KO9A3h5w_IygXl0fgKAmLNWyovhQkGbfO_u15d3NDf6pOaPn8guj1qVIoF/pub?gid=1016795298&single=true&output=csv";
 // YOUR ATC CSV URL HERE
