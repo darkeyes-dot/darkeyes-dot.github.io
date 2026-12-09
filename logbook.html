@@ -422,8 +422,8 @@
         }
 
         /* ── FLIGHT TIME (h:mm boxes + two-handle slider, 0h to 20h+) ── */
-        :root { --ft-track: rgb(70, 70, 70); --ft-fill: var(--text-muted); }
-        [data-theme="light"] { --ft-track: rgb(195, 195, 195); --ft-fill: #a5a5a5; }
+        :root { --ft-track: rgb(70, 70, 70); }
+        [data-theme="light"] { --ft-track: rgb(195, 195, 195); }
         .filter-section.ft-section { margin: 10px 0 4px; }   /* 10px between sections, like the rest of the tab */
         .ft-head { display: flex; align-items: baseline; justify-content: space-between; }
         .ft-clear { padding: 0; background: none; border: none; cursor: pointer;
@@ -436,7 +436,7 @@
         .ft-inputs input[type="text"] { min-width: 0; height: 23px; }
         .ft-slider { position: relative; height: 14px; margin: 6px 5px 0; }
         .ft-track { position: absolute; left: 0; right: 0; top: 6px; height: 2px; background: var(--ft-track); }
-        .ft-fill { position: absolute; top: 0; height: 100%; background: var(--ft-fill); }
+        .ft-fill { position: absolute; top: 0; height: 100%; background: var(--text-muted); }
         .ft-slider.ft-on .ft-fill { background: var(--accent-green); }
         /* Two native ranges stacked on one track; only their thumbs take the mouse.
            They overhang by half a thumb (5px) so thumb centres line up with the track's 0–100%. */
@@ -1318,7 +1318,7 @@
     <div id="lb-overlay" class="lb-overlay" hidden>
         <form id="lb-card" class="lb-card" autocomplete="off" novalidate>
             <div class="lb-head">
-                <div class="lb-title" id="lb-title"><span id="lb-title-text">LOG FLIGHT</span></div>
+                <div class="lb-title" id="lb-title"><span id="lb-title-text">LOG BOOK</span></div>
                 <button type="button" class="lb-close" id="lb-close-btn" title="Close" tabindex="-1">
                     <svg viewBox="0 0 6 6" aria-hidden="true"><path d="M0.5 0.5L5.5 5.5M5.5 0.5L0.5 5.5"/></svg>
                 </button>
@@ -1624,71 +1624,110 @@ var mapBaseLayer = L.tileLayer(_initTheme === 'light' ? lightTileUrl : darkTileU
     attribution: '', maxZoom: 16
 }).addTo(map);
 
-
+// ── Skip off-screen route lines while the wheel zoom glides ──
+// Re-placing every vertex of every line on each frame is the slow part of a zoom (~460k points
+// with a big logbook). While gliding, lines whose box is nowhere near the view are emptied
+// instead (nothing to draw, nothing to hit-test); the full pass when the glide settles puts
+// every line back exactly as Leaflet would.
+(function () {
+    var origProject = L.Polyline.prototype._project;
+    L.Polyline.prototype._project = function () {
+        var cull = this._map && this._map._glideCullBounds;
+        if (cull && this._bounds && this._bounds.isValid() && !cull.intersects(this._bounds)) {
+            this._rings = []; this._parts = [];
+            this._pxBounds = this._rawPxBounds = new L.Bounds([-1e7, -1e7], [-1e7 + 1, -1e7 + 1]);   // far away: never drawn
+            return;
+        }
+        origProject.call(this);
+    };
+})();
 
 // ── Smooth wheel / trackpad zoom ──
 // Leaflet's own wheel zoom ignores scrolling that arrives while its zoom animation is still
-// running, so with fractional zoom levels big zooms feel sluggish. This collects every bit of
-// scroll into a target zoom and glides there each frame, keeping the point under the cursor
-// fixed (it drives the map the same way Leaflet's touch pinch does). It settles on the nearest
-// zoomSnap step when you stop, and only then fires zoomend, so dots/labels redraw once.
+// running, so with fractional zoom levels big zooms feel sluggish. This collects scroll into a
+// target zoom and glides there, keeping the point under the cursor fixed, and redraws routes,
+// dots and labels on every frame so they stay sharp while zooming. It settles on the nearest
+// zoomSnap step when you stop.
 (function () {
-    var WHEEL_SPEED = 1 / 100;   // zoom levels per pixel of mouse-wheel / two-finger scroll (~1 level per notch)
-    var PINCH_SPEED = 1 / 40;    // zoom levels per pixel of trackpad pinch (arrives as ctrl + wheel)
-    var EASE = 0.35;             // share of the remaining distance covered each frame (higher = snappier)
-    var SETTLE_MS = 120;         // pause after the last scroll before snapping and redrawing
+    var SCROLL_SPEED = 1 / 250;  // zoom levels per pixel of wheel / two-finger scroll (a 100px wheel notch ≈ 0.4 level)
+    var PINCH_SPEED = 1 / 70;    // zoom levels per pixel of trackpad pinch (arrives as ctrl + wheel)
+    var MAX_PER_EVENT = 0.4;     // one scroll event never moves more than this (tames mice that send huge jumps)
+    var MAX_LEAD = 1.5;          // the target never runs more than this many levels ahead of the map
+    var GLIDE_MS = 90;           // smoothing time constant (lower = snappier)
+    var SETTLE_MS = 120;         // pause after the last scroll before snapping to the zoomSnap step
 
     var el = map.getContainer();
-    var target = null, mousePt = null, anchor = null, center = null, raf = 0, settleTimer = 0, active = false;
+    var target = null, mousePt = null, anchor = null, center = null;
+    var raf = 0, lastT = 0, settleTimer = 0, active = false, lastDrawEnd = 0, lastDrawCost = 0;
+    window.mapZoomGliding = function () { return active; };
 
-    function centerFor(zoom) {
-        // keep the lat/lng under the cursor at the same screen position (anchor is read once per
-        // scroll event, not every frame, so pixel rounding can't build up as the zoom grows)
-        var half = map.getSize().divideBy(2);
-        return map.unproject(map.project(anchor, zoom).subtract(mousePt.subtract(half)), zoom);
-    }
-    // the lat/lng at a screen point, worked out from our own exact (unrounded) center and zoom
+    // the lat/lng at a screen point, from our own exact (unrounded) center and zoom
     function latLngAt(pt) {
         var z = map.getZoom();
         return map.unproject(map.project(center, z).add(pt.subtract(map.getSize().divideBy(2))), z);
     }
+    // the map center that keeps `anchor` under the cursor at `zoom`
+    function centerFor(zoom) {
+        return map.unproject(map.project(anchor, zoom).subtract(mousePt.subtract(map.getSize().divideBy(2))), zoom);
+    }
 
-    function step() {
+    // the view at this center/zoom, padded so lines just outside are ready when you zoom out a bit
+    function boundsAround(c, zoom) {
+        var half = map.getSize().divideBy(2).multiplyBy(1.6), p = map.project(c, zoom);
+        return L.latLngBounds(map.unproject(p.subtract(half), zoom), map.unproject(p.add(half), zoom));
+    }
+
+    function step(t) {
         raf = 0;
+        var dt = lastT ? Math.min(64, t - lastT) : 16; lastT = t;
         var z = map.getZoom();
-        var nz = z + (target - z) * EASE;
+        var nz = z + (target - z) * (1 - Math.exp(-dt / GLIDE_MS));   // time-based, so a slow frame doesn't slow the zoom
         if (Math.abs(target - nz) < 0.003) nz = target;
         center = centerFor(nz);
-        map._move(center, nz, { pinch: true, round: false });
+        // Redraw for real as often as this machine keeps up (a redraw that took 30ms waits ~30ms
+        // before the next one); frames in between just stretch the last drawing, so the glide
+        // never stutters. The final frame is always a real redraw.
+        if (nz === target || t - lastDrawEnd >= lastDrawCost) {
+            var t0 = performance.now();
+            map._glideCullBounds = nz === target ? null : boundsAround(center, nz);
+            map._move(center, nz);   // a real zoom: tiles, radar circles and labels follow
+            map._moveEnd(true);      // zoomend + moveend: route canvas re-projects and redraws, dots resize
+            map._glideCullBounds = null;
+            lastDrawEnd = performance.now(); lastDrawCost = lastDrawEnd - t0;
+        } else {
+            map._move(center, nz, { pinch: true, round: false });   // cheap: CSS-scale what's already drawn
+        }
         if (nz !== target) raf = L.Util.requestAnimFrame(step);
-        else { clearTimeout(settleTimer); settleTimer = setTimeout(settle, SETTLE_MS); }
+        else { lastT = 0; clearTimeout(settleTimer); settleTimer = setTimeout(settle, SETTLE_MS); }
     }
 
     function settle() {
         var z = map.getZoom(), snapped = map._limitZoom(z);
-        if (Math.abs(snapped - z) > 0.01) { target = snapped; raf = L.Util.requestAnimFrame(step); return; }   // glide onto the snap step
+        if (Math.abs(snapped - z) > 0.01) { target = snapped; raf = L.Util.requestAnimFrame(step); return; }   // glide onto the step
         active = false; target = null;
-        map._move(centerFor(snapped), snapped);   // one normal zoom update, exactly on the step, so tiles load at the final level
-        map._moveEnd(true);              // zoomend + moveend: dots, labels, canvas and bounds catch up
+        if (snapped !== z) center = centerFor(snapped);
+        map._move(center, snapped);
+        map._moveEnd(true);   // final pass, now that the glide is over (traffic patterns resize here)
     }
 
     el.addEventListener('wheel', function (e) {
         e.preventDefault();
         var dy = e.deltaY * (e.deltaMode === 1 ? 20 : e.deltaMode === 2 ? 400 : 1);   // lines / pages -> px
         if (!dy) return;
+        if (!active) { active = true; map._stop(); target = map.getZoom(); center = map.getCenter(); }
         mousePt = map.mouseEventToContainerPoint(e);
-        if (!active) { active = true; map._stop(); map._moveStart(true, false); target = map.getZoom(); center = map.getCenter(); }
         anchor = latLngAt(mousePt);
-        target = Math.max(map.getMinZoom(), Math.min(map.getMaxZoom(), target - dy * (e.ctrlKey ? PINCH_SPEED : WHEEL_SPEED)));
+        var dz = -dy * (e.ctrlKey ? PINCH_SPEED : SCROLL_SPEED);
+        dz = Math.max(-MAX_PER_EVENT, Math.min(MAX_PER_EVENT, dz));
+        var z = map.getZoom();
+        target = Math.max(z - MAX_LEAD, Math.min(z + MAX_LEAD, target + dz));
+        target = Math.max(map.getMinZoom(), Math.min(map.getMaxZoom(), target));
         clearTimeout(settleTimer);
         if (!raf) raf = L.Util.requestAnimFrame(step);
     }, { passive: false });
 })();
 
 
-
-
-    
 
 var googleSheetUrl = "https://docs.google.com/spreadsheets/d/e/2PACX-1vRlxVfQ2tN8yza3eILYJ-KO9A3h5w_IygXl0fgKAmLNWyovhQkGbfO_u15d3NDf6pOaPn8guj1qVIoF/pub?gid=1016795298&single=true&output=csv";
 // YOUR ATC CSV URL HERE
@@ -5425,7 +5464,8 @@ Promise.all([
 // need to adapt, so open flights and scroll position stay put naturally.
 map.on('zoomend', function() {
     window.updateCircles();
-    resizeTrafficPatterns();
+    // Traffic-pattern boxes are map shapes, so they scale along while gliding; resize them once it ends
+    if (!(window.mapZoomGliding && window.mapZoomGliding())) resizeTrafficPatterns();
 });
 
 
