@@ -1636,10 +1636,38 @@ var mapBaseLayer = L.tileLayer(_initTheme === 'light' ? lightTileUrl : darkTileU
         if (cull && this._bounds && this._bounds.isValid() && !cull.intersects(this._bounds)) {
             this._rings = []; this._parts = [];
             this._pxBounds = this._rawPxBounds = new L.Bounds([-1e7, -1e7], [-1e7 + 1, -1e7 + 1]);   // far away: never drawn
+            this._culled = true;
             return;
         }
+        this._culled = false;
         origProject.call(this);
     };
+
+    // After a zoom, finish the skipped (off-screen) lines a few at a time in spare moments, so
+    // the page never freezes. They're far outside the view, so they're ready long before a pan
+    // brings them in; any that a pan reaches first are drawn as soon as they're done.
+    var job = 0;
+    window.finishCulledLines = function (map) {
+        clearTimeout(job);
+        var r = map._renderer, pending = [];
+        if (!r) return;
+        for (var id in r._layers) if (r._layers[id]._culled) pending.push(r._layers[id]);
+        var touchedView = false;
+        (function slice() {
+            var t0 = performance.now(), view = map.getBounds().pad(0.2);
+            while (pending.length && performance.now() - t0 < 6) {
+                var l = pending.pop();
+                if (!l._map || !l._culled) continue;
+                l._culled = false;
+                origProject.call(l);
+                l._update();
+                if (!touchedView && view.intersects(l._bounds)) touchedView = true;
+            }
+            if (pending.length) job = setTimeout(slice, 0);
+            else if (touchedView) r._redraw();   // a pan got there first: show them now
+        })();
+    };
+    window.cancelCulledLines = function () { clearTimeout(job); };
 })();
 
 // ── Smooth wheel / trackpad zoom ──
@@ -1672,8 +1700,8 @@ var mapBaseLayer = L.tileLayer(_initTheme === 'light' ? lightTileUrl : darkTileU
     }
 
     // the view at this center/zoom, padded so lines just outside are ready when you zoom out a bit
-    function boundsAround(c, zoom) {
-        var half = map.getSize().divideBy(2).multiplyBy(1.6), p = map.project(c, zoom);
+    function boundsAround(c, zoom, pad) {
+        var half = map.getSize().divideBy(2).multiplyBy(pad || 1.6), p = map.project(c, zoom);
         return L.latLngBounds(map.unproject(p.subtract(half), zoom), map.unproject(p.add(half), zoom));
     }
 
@@ -1704,17 +1732,59 @@ var mapBaseLayer = L.tileLayer(_initTheme === 'light' ? lightTileUrl : darkTileU
     function settle() {
         var z = map.getZoom(), snapped = map._limitZoom(z);
         if (Math.abs(snapped - z) > 0.01) { target = snapped; raf = L.Util.requestAnimFrame(step); return; }   // glide onto the step
-        active = false; target = null;
         if (snapped !== z) center = centerFor(snapped);
-        map._move(center, snapped);
-        map._moveEnd(true);   // final pass, now that the glide is over (traffic patterns resize here)
+        finish(snapped);
     }
+
+    // End the glide at `zoom`: one quick pass for lines near the view (traffic patterns resize
+    // here too), then the far-away lines are finished in the background.
+    function finish(zoom) {
+        if (raf) { L.Util.cancelAnimFrame(raf); raf = 0; }
+        clearTimeout(settleTimer);
+        active = false; target = null; lastT = 0;
+        map._glideCullBounds = boundsAround(center, zoom, 2.5);
+        map._move(center, zoom);
+        map._moveEnd(true);
+        map._glideCullBounds = null;
+        window.finishCulledLines(map);
+    }
+
+    // Grabbing the map (or touching it) mid-glide stops the zoom where it is, so the pan isn't
+    // fought by the glide. The end-of-zoom redraw waits until you let go, so the drag stays smooth.
+    var finishOnRelease = false;
+    function onGrab() {
+        if (!active) return;
+        if (raf) { L.Util.cancelAnimFrame(raf); raf = 0; }
+        clearTimeout(settleTimer);
+        active = false; target = null; lastT = 0;
+        if (!finishOnRelease) {
+            finishOnRelease = true;
+            ['mouseup', 'touchend', 'pointerup', 'pointercancel'].forEach(function (type) {
+                window.addEventListener(type, onRelease, true);
+            });
+        }
+    }
+    function onRelease() {
+        ['mouseup', 'touchend', 'pointerup', 'pointercancel'].forEach(function (type) {
+            window.removeEventListener(type, onRelease, true);
+        });
+        // after Leaflet has finished the drag (it ends on the same event)
+        setTimeout(function () {
+            if (!finishOnRelease || active) { finishOnRelease = false; return; }
+            finishOnRelease = false;
+            center = map.getCenter();
+            finish(map.getZoom());
+        }, 0);
+    }
+    ['mousedown', 'touchstart', 'pointerdown'].forEach(function (type) {
+        el.addEventListener(type, onGrab, true);
+    });
 
     el.addEventListener('wheel', function (e) {
         e.preventDefault();
         var dy = e.deltaY * (e.deltaMode === 1 ? 20 : e.deltaMode === 2 ? 400 : 1);   // lines / pages -> px
         if (!dy) return;
-        if (!active) { active = true; map._stop(); target = map.getZoom(); center = map.getCenter(); }
+        if (!active) { active = true; map._stop(); window.cancelCulledLines(); target = map.getZoom(); center = map.getCenter(); }
         mousePt = map.mouseEventToContainerPoint(e);
         anchor = latLngAt(mousePt);
         var dz = -dy * (e.ctrlKey ? PINCH_SPEED : SCROLL_SPEED);
