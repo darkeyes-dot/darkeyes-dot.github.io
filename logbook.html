@@ -2718,8 +2718,8 @@ function makeRoundedRectPoints(lat, lon, halfH, halfW, cornerR, n) {
 
 function getTpSize() {
     var z = map.getZoom();
-    var scale = Math.pow(2, 10 - z) * 0.004; 
-    scale = Math.max(0.004, Math.min(scale, 0.08)); 
+    var scale = Math.pow(2, 10 - z) * 0.008; 
+    scale = Math.max(0.008, Math.min(scale, 0.08)); 
     return { 
         halfH: scale * 2.5,
         halfW: scale * 1.2,
