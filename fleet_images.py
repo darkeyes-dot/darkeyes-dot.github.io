@@ -4,8 +4,9 @@ fleet_images.py: downloads Infinite Flight's livery pictures for every aircraft 
 
 Run it from the top folder of your website repo (the folder that contains logbook.html):
 
-    python3 fleet_images.py              download what's missing into images/fleet/
-    python3 fleet_images.py --dry-run    only show what it would download
+    python3 fleet_images.py                     download what's missing into images/fleet/
+    python3 fleet_images.py --dry-run           only show what it would download
+    python3 fleet_images.py --all_liveries f18  download all liveries for a specific aircraft
 
 Then commit the images/fleet folder (copy it into both repos).
 Re-run it after flying new liveries. Pictures you already have are skipped.
@@ -246,12 +247,115 @@ def page_candidates(mfr, typ):
     return list(dict.fromkeys(x for x in c if x))
 
 
+def download_all_for_aircraft(query, out_dir, dry_run, known):
+    """Download every livery available on Infinite Flight for a single queried aircraft."""
+    q_compact = re.sub(r'[^a-z0-9]+', '', query.lower())
+    cands = []
+    folder_name = slug(query)
+
+    # 1. Check AIRCRAFT_PAGES (exact or compact match so 'f18' matches 'Boeing F/A-18')
+    alias = lookup(AIRCRAFT_PAGES, query)
+    if alias:
+        cands.append(alias)
+    for k, v in AIRCRAFT_PAGES.items():
+        if q_compact and q_compact in re.sub(r'[^a-z0-9]+', '', k.lower()):
+            cands.append(v)
+
+    # 2. Check logbook aircraft types if available so the output folder matches your logbook
+    try:
+        rows = list(csv.reader(io.StringIO(get(LOGBOOK_CSV))))[2:]
+        for r in rows:
+            if len(r) < 4:
+                continue
+            mfr, typ = (r[2] or '').strip(), (r[3] or '').strip()
+            if not typ:
+                continue
+            full_compact = re.sub(r'[^a-z0-9]+', '', (mfr + typ).lower())
+            typ_compact = re.sub(r'[^a-z0-9]+', '', typ.lower())
+            if q_compact and (q_compact == typ_compact or q_compact == full_compact or q_compact in full_compact):
+                folder_name = slug(typ)
+                cands.extend(page_candidates(mfr, typ))
+                break
+    except Exception:
+        pass
+
+    # 3. Direct slug guesses & partial matches from infiniteflight.com/fleet
+    cands.extend([slug(query), slug(query.replace(' ', ''))])
+    if known and q_compact:
+        for s in sorted(known):
+            if q_compact in s.replace('-', ''):
+                cands.append(s)
+
+    cands = list(dict.fromkeys(x for x in cands if x))
+    ordered = [c for c in cands if c in known] + [c for c in cands if c not in known]
+
+    page, page_slug = None, None
+    for c in ordered:
+        try:
+            page, page_slug = get('%s/%s' % (FLEET, c)), c
+            break
+        except urllib.error.HTTPError:
+            continue
+        except Exception as e:
+            print('  ! %s: %s' % (c, e))
+
+    if page is None:
+        print('Could not find an Infinite Flight fleet page matching "%s".' % query)
+        print('Try passing the exact page slug from infiniteflight.com/fleet/<slug> (e.g. f-a-18e-super-hornet).')
+        sys.exit(1)
+
+    on_page = liveries_on_page(page)
+    if not on_page:
+        dbg = 'fleet_debug_%s.html' % page_slug
+        with open(dbg, 'w', encoding='utf-8') as fh:
+            fh.write(page)
+        print('Found /fleet/%s, but could not read any liveries on it (saved %s).' % (page_slug, dbg))
+        sys.exit(1)
+
+    folder = os.path.join(out_dir, folder_name)
+    print('%s  ->  /fleet/%s  (%d liveries found, saving to %s/)' % (query, page_slug, len(on_page), folder))
+
+    saved = skipped = 0
+    for name, url in on_page:
+        dest = os.path.join(folder, slug(name) + '.webp')
+        if os.path.exists(dest):
+            skipped += 1
+            continue
+        if dry_run:
+            print('   would save  %s  ("%s")' % (dest, name))
+            saved += 1
+            continue
+        try:
+            data = get(url, binary=True)
+            os.makedirs(folder, exist_ok=True)
+            with open(dest, 'wb') as fh:
+                fh.write(data)
+            saved += 1
+            print('   saved  %s  (%.1f KB)' % (dest, len(data) / 1024))
+        except Exception as e:
+            print('   failed  %s  (%s)' % (name, e))
+
+    print('\n%s %d new picture(s), %d already there.' % ('Would save' if dry_run else 'Saved', saved, skipped))
+
+
 # ── Main ──
 def main():
     ap = argparse.ArgumentParser(description='Download Infinite Flight livery pictures for your logbook.')
     ap.add_argument('--out', default=os.path.join('images', 'fleet'), help='folder to save into (default: images/fleet)')
     ap.add_argument('--dry-run', action='store_true', help="don't download, just report")
+    ap.add_argument('--all_liveries', '--all-liveries', metavar='AIRCRAFT',
+                    help='download all liveries for one aircraft (e.g. f18, "Boeing F/A-18", or f-a-18e-super-hornet)')
     args = ap.parse_args()
+
+    try:
+        known = fleet_slugs(get(FLEET))
+    except Exception as e:
+        known = set()
+        print('  (could not read the fleet list: %s, will try each aircraft page directly)' % e)
+
+    if args.all_liveries:
+        download_all_for_aircraft(args.all_liveries, args.out, args.dry_run, known)
+        return
 
     print('Reading your logbook...')
     rows = list(csv.reader(io.StringIO(get(LOGBOOK_CSV))))[2:]
@@ -264,12 +368,6 @@ def main():
             pairs.setdefault((mfr, typ), set()).add(liv)
     total = sum(len(v) for v in pairs.values())
     print('  %d aircraft types, %d aircraft + livery combinations' % (len(pairs), total))
-
-    try:
-        known = fleet_slugs(get(FLEET))
-    except Exception as e:
-        known = set()
-        print('  (could not read the fleet list: %s, will try each aircraft page directly)' % e)
 
     saved = skipped = 0
     missing_aircraft, missing_liveries, debug = [], [], []
