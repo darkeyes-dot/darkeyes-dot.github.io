@@ -10,7 +10,7 @@
 
     <style>
         :root {
-            --bg: rgb(30, 30, 30);
+            --bg: #1e1e1e;
             --ink: rgb(224, 225, 226);
             --muted: rgb(150, 150, 150);
             --faint: rgb(95, 95, 95);
@@ -23,11 +23,11 @@
             --grain-opacity: 0.16;
         }
         [data-theme="light"] {
-            --bg: rgb(248, 247, 244);
+            --bg: #dcdcdc;
             --ink: rgb(60, 60, 60);
             --muted: rgb(115, 115, 115);
-            --faint: rgb(175, 175, 175);
-            --chip: rgb(222, 222, 222);
+            --faint: rgb(160, 160, 160);
+            --chip: rgb(198, 198, 198);
             --ifaet: #e0900c;
             --ifatc: #6fae22;
             --live: #1f8fe0;
@@ -51,24 +51,25 @@
             background-size: 180px 180px;
         }
 
-        .page { position: relative; z-index: 1; display: flex; align-items: flex-start; max-width: 1240px; padding: 36px 30px 160px 40px; }
+        .page { position: relative; z-index: 1; padding: 36px 40px 160px; }
 
         /* ── SIDEBAR: pilot + table of contents (stays in view while the page scrolls) ── */
-        .side { position: sticky; top: 36px; width: 225px; flex: none; font-size: 14px; letter-spacing: -0.2px; }
+        .side { position: fixed; top: 36px; left: 40px; width: 225px; font-size: 14px; font-weight: 500; letter-spacing: -0.2px; }
         .pilot { display: flex; align-items: center; gap: 6px; font-size: 14px; }
         .pilot img { width: 17px; height: 17px; border-radius: 50%; }
         .pilot b { font-weight: 700; }
-        .side-title { display: inline-block; margin: 12px 0 9px 25px; color: var(--ink); text-decoration: none; }
+        .side-title { display: inline-block; font-weight: 500; margin: 12px 0 9px 25px; color: var(--ink); text-decoration: none; }
         a.side-title:hover { text-decoration: underline; text-underline-offset: 3px; }
         .toc { list-style: none; margin: 0; padding: 0 0 0 25px; }
         .toc a { display: flex; align-items: center; color: var(--ink); text-decoration: none; line-height: 17px; }
-        .toc a:hover .toc-name { text-decoration: underline; text-underline-offset: 3px; }
-        .toc-box { font-family: var(--sans); font-size: 12px; width: 31px; flex: none; white-space: pre; }
-        .toc-dot { display: inline-block; width: 7px; text-align: center; }
-        .toc a.on .toc-dot::before { content: '●'; font-size: 8px; position: relative; top: -1px; }
+        .toc-box { display: inline-flex; align-items: center; font-family: var(--sans); font-size: 12px; width: 31px; flex: none; }
+        .toc-dot { display: inline-flex; align-items: center; justify-content: center; width: 15px; height: 12px; }
+        /* the dot fills the brackets, as in [●] */
+        .toc a.on .toc-dot::before { content: ''; width: 9px; height: 9px; border-radius: 50%; background: currentColor; position: relative; top: 1px; }
 
         /* ── CONTENT ── */
-        .content { flex: 1; min-width: 0; max-width: 960px; }
+        /* centred on the page; slides right of the sidebar when the window is too narrow to centre it */
+        .content { min-width: 0; max-width: 960px; margin-left: max(225px, calc(50% - 480px)); }
         .section { position: relative; padding-right: 40px; margin-bottom: 150px; scroll-margin-top: 30px; }
         .section:last-child { margin-bottom: 0; }
         /* coloured line down the right side of IFAET / IFATC / Live */
@@ -84,14 +85,14 @@
         .block { margin-bottom: 62px; }
         .block:last-child { margin-bottom: 0; }
         .label {
-            display: inline-block; padding: 1px 12px 1px 4px; margin-bottom: 5px;
+            display: inline-block; padding: 1px 4px; margin-bottom: 5px;
             background: var(--chip); color: var(--ink);
-            font: 400 19px/1.2 var(--sans); letter-spacing: -0.3px;
+            font: 500 19px/1.2 var(--sans); letter-spacing: -0.3px;
         }
-        .label .label-note { color: var(--muted); }
+        .label .label-note { color: var(--muted); font-weight: 400; letter-spacing: -0.07em; }
         .big { font: 700 32px/1.18 var(--sans); letter-spacing: -0.8px; }
-        .big .unit { font-weight: 400; font-size: 22px; letter-spacing: -0.3px; }
-        .mono { font: 400 12px/1.45 var(--mono); color: var(--muted); letter-spacing: -0.2px; }
+        .big .unit { font-weight: 500; font-size: 22px; letter-spacing: -0.3px; }
+        .mono { font: 400 12px/1.45 var(--mono); color: var(--muted); letter-spacing: -0.07em; }
         .mono.after { margin-top: 1px; }
         .cols { display: grid; grid-template-columns: 390px 1fr; column-gap: 20px; }
         .cols.wide-right { grid-template-columns: 330px 1fr; }
@@ -111,13 +112,13 @@
         .tl-nav.none { visibility: hidden; }
         .tl-rows { flex: 1; min-width: 0; display: grid; align-items: baseline; column-gap: 0; }
         .tl-row { display: contents; }
-        .rk { font: 400 11px/1 var(--mono); color: var(--muted); padding-right: 3px; text-align: left; white-space: nowrap; }
+        .rk { font: 400 11px/1 var(--mono); color: var(--muted); letter-spacing: -0.07em; padding-right: 3px; text-align: left; white-space: nowrap; }
         .nm { font: 700 31px/1.27 var(--sans); letter-spacing: -0.8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-        .ct { font: 400 22px/1.27 var(--sans); letter-spacing: -0.4px; white-space: nowrap; }
+        .ct { font: 500 22px/1.27 var(--sans); letter-spacing: -0.4px; white-space: nowrap; }
         .ct.r { text-align: right; }
-        .ct.dim { color: var(--muted); }
-        .cell-sub { display: block; font: 400 12px/1.2 var(--mono); color: var(--muted); letter-spacing: -0.2px; margin: -2px 0 4px; white-space: nowrap; }
-        .tag-mono { font: 400 12px/1 var(--mono); color: var(--muted); }
+        .ct.dim { color: var(--muted); font-weight: 400; }
+        .cell-sub { display: block; font: 400 12px/1.2 var(--mono); color: var(--muted); letter-spacing: -0.07em; margin: -2px 0 4px; white-space: nowrap; }
+        .tag-mono { font: 400 12px/1 var(--mono); color: var(--muted); letter-spacing: -0.07em; }
 
         /* Big comma-separated name list */
         .names { font: 700 31px/1.13 var(--sans); letter-spacing: -0.7px; max-width: 700px; }
@@ -126,7 +127,24 @@
         .ap-grid { display: grid; grid-template-columns: 1fr 1fr; column-gap: 40px; row-gap: 52px; }
         .ap-card .big { margin-top: 2px; }
 
-        .error { font: 400 12px/1.5 var(--mono); color: rgb(248, 81, 73); }
+        /* Skeleton placeholders while the Google Sheets load */
+        .sk { display: block; background: var(--chip); border-radius: 2px; position: relative; overflow: hidden; }
+        .sk::after {
+            content: ''; position: absolute; inset: 0;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.06), transparent);
+            animation: sk-sweep 1.4s ease-in-out infinite; transform: translateX(-100%);
+        }
+        [data-theme="light"] .sk::after { background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.45), transparent); }
+        @keyframes sk-sweep { to { transform: translateX(100%); } }
+        @media (prefers-reduced-motion: reduce) { .sk::after { animation: none; } }
+        .sk-label { width: 150px; height: 23px; margin-bottom: 7px; }
+        .sk-big { width: 260px; height: 30px; }
+        .sk-mono { width: 140px; height: 11px; margin-top: 6px; opacity: 0.6; }
+        .sk-row { display: flex; align-items: center; gap: 14px; height: 40px; }
+        .sk-rk { width: 10px; height: 9px; opacity: 0.6; }
+        .sk-nm { height: 28px; }
+        .sk-ct { width: 44px; height: 18px; opacity: 0.8; }
+        .error { font: 400 12px/1.2 var(--mono); color: rgb(248, 81, 73); }
 
         @media (max-width: 960px) {
             .page { display: block; padding: 0 18px 100px; }
@@ -135,6 +153,8 @@
                 background: var(--bg); border-bottom: 1px solid var(--chip);
                 display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px;
             }
+            .side { left: auto; }
+            .content { margin-left: 0; }
             .side-title { margin: 0; }
             .toc { display: flex; flex-wrap: wrap; gap: 4px 12px; padding: 0; }
             .section { padding-right: 16px; margin-bottom: 100px; scroll-margin-top: 90px; }
@@ -159,22 +179,22 @@
 
     <main class="content">
         <section class="section" id="general" data-name="General">
-            <div id="general-body"><div class="mono pending">Loading flights…</div></div>
+            <div id="general-body"></div>
         </section>
 
         <section class="section" id="ifaet" data-name="IFAET" data-accent style="--accent: var(--ifaet);">
             <div class="tag">IFAET</div>
-            <div id="ifaet-body"><div class="mono pending">Loading…</div></div>
+            <div id="ifaet-body"></div>
         </section>
 
         <section class="section" id="ifatc" data-name="IFATC" data-accent style="--accent: var(--ifatc);">
             <div class="tag">IFATC</div>
-            <div id="ifatc-body"><div class="mono pending">Loading ATC sessions…</div></div>
+            <div id="ifatc-body"></div>
         </section>
 
         <section class="section" id="live" data-name="Live" data-accent style="--accent: var(--live);">
             <div class="tag">Live</div>
-            <div id="live-body"><div class="mono pending">Loading flights…</div></div>
+            <div id="live-body"></div>
         </section>
     </main>
 </div>
@@ -243,7 +263,12 @@ var PAGE = 5;                                            // rows per top list
 // ═══════════════════════════════════════════════════════════
 // THEME (same saved setting as the logbook map)
 // ═══════════════════════════════════════════════════════════
-try { document.documentElement.setAttribute('data-theme', localStorage.getItem('flightsmart-theme') || 'dark'); } catch (e) {}
+(function() {
+    var t = null;
+    try { t = new URLSearchParams(location.search).get('theme'); } catch (e) {}
+    if (t !== 'light' && t !== 'dark') { try { t = localStorage.getItem('flightsmart-theme'); } catch (e) {} }
+    document.documentElement.setAttribute('data-theme', t === 'light' ? 'light' : 'dark');
+})();
 
 // ═══════════════════════════════════════════════════════════
 // HELPERS
@@ -477,11 +502,43 @@ function uniqueAirportsBlock(codes, title) {
 }
 function airportName(c) { var a = DATA.airports[c]; return a ? a.name : ''; }
 
+// ── SKELETONS (shown until the sheets arrive) ──
+var SK = {
+    label: function() { return '<span class="sk sk-label"></span>'; },
+    // label + big value (+ small grey line), or label + custom body
+    block: function(withMono, body) {
+        return '<div class="block">' + SK.label() + (body || '<span class="sk sk-big"></span>' + (withMono ? '<span class="sk sk-mono"></span>' : '')) + '</div>';
+    },
+    cols: function() {
+        return '<div class="block cols"><div>' + SK.label() + '<span class="sk sk-big" style="width:110px"></span></div><div>' +
+               SK.label() + '<span class="sk sk-big" style="width:130px"></span></div></div>';
+    },
+    // rows of [rank] name (+ more cells); widths = [name, other cells…]
+    list: function(rows, widths, noRank) {
+        var h = '';
+        for (var i = 0; i < rows; i++) {
+            h += '<div class="sk-row">' + (noRank ? '' : '<span class="sk sk-rk"></span>') +
+                 '<span class="sk sk-nm" style="width:' + Math.round(widths[0] * (1 - (i % 3) * 0.12)) + 'px"></span>' +
+                 widths.slice(1).map(function(w) { return '<span class="sk sk-ct" style="width:' + w + 'px"></span>'; }).join('') + '</div>';
+        }
+        return h;
+    },
+    grid: function() {
+        var card = '<div>' + SK.label().replace('sk-label"', 'sk-label" style="width:60px"') + '<span class="sk sk-big" style="width:280px"></span><span class="sk sk-mono" style="width:210px"></span><span class="sk sk-mono" style="width:70px"></span></div>';
+        return '<div class="block ap-grid">' + card + card + card + card + '</div>';
+    }
+};
+
 // ── GENERAL ──
 function renderGeneral() {
     var el = document.getElementById('general-body');
     if (DATA.errors.flights) { el.innerHTML = '<div class="error">Couldn’t load the logbook: ' + esc(DATA.errors.flights) + '</div>'; return; }
-    if (!DATA.flights) return;
+    if (!DATA.flights) {
+        el.innerHTML = SK.block(true) + SK.block(true) + SK.cols() + SK.block() +
+            '<div class="block cols"><div>' + SK.label() + SK.list(5, [90]) + '</div><div>' + SK.label() + '<span class="sk sk-big" style="width:90px"></span></div></div>' +
+            SK.block(false, SK.list(5, [300])) + SK.block(false, SK.list(5, [300])) + SK.block(false, SK.list(5, [230, 70, 200, 150]));
+        return;
+    }
     var fl = DATA.flights, G = CONFIG.general, html = '';
 
     html += dateBlock('Installed Infinite Flight', G.installed);
@@ -542,7 +599,7 @@ function renderGeneral() {
         return '<span class="nm">' + esc(f.dep + ' ' + DASH + ' ' + f.arr) + '</span>' +
                '<span class="ct">' + esc(fmtHM(f.mins)) + '</span>' +
                '<span class="ct" style="overflow:hidden;text-overflow:ellipsis" title="' + esc(f.aircraft) + '">' + esc(f.aircraft) + '</span>' +
-               '<span class="ct" style="padding-left:12px">N°' + f.no + '</span>';
+               '<span class="ct" style="padding-left:12px">' + esc(f.date ? fmtDate(f.date) : DASH) + '</span>';
     }) + '</div>');
 
     // Callsigns: a flight belongs to the callsign with the latest start date on or before it
@@ -585,7 +642,7 @@ function renderIfaet() {
                    '<div class="mono after">' + esc(when) + '</div>' + (drafts ? '<div class="mono">' + esc(drafts) + '</div>' : '') + '</div>';
         }).join('') + '</div>';
     } else {
-        html += '<div class="mono pending">Loading airports…</div>';
+        html += SK.block() + SK.grid();
     }
     el.innerHTML = html;
 }
@@ -606,7 +663,7 @@ function renderIfatc() {
     html += block(label('Active') + lines.join('') + '<div class="mono after">' + esc(fmtYMD(tot)) + ' in total</div>');
 
     if (DATA.errors.atc) { el.innerHTML = html + '<div class="error">Couldn’t load the ATC logbook: ' + esc(DATA.errors.atc) + '</div>'; return; }
-    if (!DATA.atc) { el.innerHTML = html + '<div class="mono pending">Loading ATC sessions…</div>'; return; }
+    if (!DATA.atc) { el.innerHTML = html + SK.cols() + SK.block() + '<div class="block cols wide-right"><div>' + SK.label() + SK.list(5, [90]) + '</div><div>' + SK.label() + SK.list(5, [90, 60, 70]) + '</div></div>'; return; }
     var s = DATA.atc;
 
     var ops = 0, opsPlus = false;
@@ -656,7 +713,7 @@ function renderLive() {
     var el = document.getElementById('live-body'), L = CONFIG.live, html = '';
     html += dateBlock('Joined', L.joined);
     if (DATA.errors.flights) { el.innerHTML = html; return; }
-    if (!DATA.flights) { el.innerHTML = html + '<div class="mono pending">Loading flights…</div>'; return; }
+    if (!DATA.flights) { el.innerHTML = html + SK.cols() + SK.block(false, SK.list(4, [220, 90, 60, 260], true)); return; }
 
     var live = DATA.flights.filter(function(f) { return f.org || f.airframe; });
     var liveMins = live.reduce(function(t, f) { return t + (f.mins || 0); }, 0);
@@ -711,7 +768,7 @@ function renderAll() {
     var sections = Array.prototype.slice.call(document.querySelectorAll('.section'));
     var toc = document.getElementById('toc');
     toc.innerHTML = sections.map(function(s) {
-        return '<li><a href="#' + s.id + '" data-id="' + s.id + '"><span class="toc-box">[ <span class="toc-dot"></span> ]</span><span class="toc-name">' +
+        return '<li><a href="#' + s.id + '" data-id="' + s.id + '"><span class="toc-box">[<span class="toc-dot"></span>]</span><span class="toc-name">' +
                esc(s.getAttribute('data-name')) + '</span></a></li>';
     }).join('');
     var links = toc.querySelectorAll('a');
@@ -747,7 +804,7 @@ function renderAll() {
 // ═══════════════════════════════════════════════════════════
 // START
 // ═══════════════════════════════════════════════════════════
-renderIfaet(); renderIfatc(); renderLive();
+renderGeneral(); renderIfaet(); renderIfatc(); renderLive();   // skeletons until the data arrives
 
 function settle(p, key) {
     return p.then(renderAll, function(e) { DATA.errors[key] = (e && e.message) || 'network error'; renderAll(); });

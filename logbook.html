@@ -835,8 +835,9 @@
 
         /* ── LOGBOOK (log a flight) ── */
         .map-overlay-btns { z-index: 1500; }          /* stay sharp & clickable above the blurred map */
-        #log-toggle { display: inline-flex; align-items: center; gap: 4px; }
+        #log-toggle, #stats-toggle { display: inline-flex; align-items: center; gap: 4px; }
         #log-toggle svg { width: 16px; height: 16px; }
+        #stats-toggle svg { width: 13px; height: 13px; }
         .lb-overlay {
             position: absolute; inset: 0; z-index: 1400;
             display: flex; align-items: flex-start; justify-content: center;
@@ -1233,6 +1234,11 @@
             </svg>
         </button>
 
+        <button id="stats-toggle" class="map-btn" onclick="openStats()" title="Logbook Stats">
+            <svg viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path fill="#d8d8d9" d="M2.5 9h2.4v4.5H2.5zM6.8 5h2.4v8.5H6.8zM11.1 2.5h2.4v11h-2.4z"/></svg>
+            STATS
+        </button>
+
         <button id="log-toggle" class="map-btn" onclick="Logbook.toggle()" title="Log a Flight">
             <svg viewBox="4 8 92 92" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path fill="#d8d8d9" fill-rule="evenodd" d="m62.211 65.914c0.11719 0.50781 0.042968 1.0625-0.25 1.5391-2.3359 3.8789-5.9805 6.75-8.9023 7.75-1.6719 0.57422-3.1758 0.55859-4.3047 0.09375-1.2539-0.52344-2.2109-1.5547-2.5469-3.293-0.23438-1.2461-0.09375-3.0508 0.71875-5.4648-6.6758 5.8906-18.801 17.906-30.57 24.844-2.6523 1.5625-4.4922 2.4727-5.6641 2.8672-0.8125 0.27344-1.4375 0.33594-1.875 0.30859l-0.80078-0.16797-0.58984-0.31641-0.44922-0.42188-0.33203-0.51172-0.19922-0.61719-0.042968-0.77344c0.035156-0.36719 0.14453-0.82812 0.38281-1.3633 0.82422-1.8906 3.8125-5.6758 7.4258-10.16 5.0664-6.2891 11.406-14.105 13.867-19.949 0.12891-0.30078 0.23828-0.60547 0.33594-0.89453-1.3008 0.71484-2.9414 1.9336-4.6914 3.3047-5.5859 4.3711-11.902 10.496-11.902 10.496-0.82812 0.80078-2.1445 0.77734-2.9453-0.046875s-0.77734-2.1445 0.046875-2.9453c0 0 12.996-12.504 18.645-15 1.1562-0.50781 2.1367-0.65234 2.8359-0.55859l0.60156 0.13672 0.61328 0.29688 0.55078 0.45703 0.41016 0.56641 0.34375 0.95312c0.070313 0.35547 0.09375 0.79297 0.042969 1.3125-0.082032 0.83594-0.39844 2.0039-1.0469 3.543-2.582 6.1211-9.1562 14.352-14.461 20.938-1.7188 2.1406-3.3086 4.082-4.5352 5.7031 0.42969-0.23437 0.87109-0.48047 1.3164-0.74219 12.438-7.3359 25.246-20.473 31.383-25.645 1.9961-1.6758 3.5547-2.5469 4.3203-2.6602l0.63281-0.015626 0.51172 0.10156 0.45703 0.19531 0.42188 0.30469 0.58203 0.77734 0.24609 1.0352c0.035156 0.67188-0.24609 1.9805-1.1406 3.9805-0.96484 2.1797-1.4141 3.793-1.3906 4.9453 0.003906 0.19922 0.027343 0.37891 0.070312 0.53516 0.007813 0.035157-0.011719 0.082032 0.023438 0.09375 0.17188 0.074219 0.39453 0.042969 0.63672 0.003907 0.49609-0.078125 1.0312-0.27734 1.5938-0.55859 1.8711-0.92969 3.9258-2.7266 5.4492-5.0117-0.22266-0.25781-0.375-0.57031-0.45312-0.90625l-1.4141-6.6562c-0.10547-0.48047-0.035157-0.98047 0.19922-1.4141l24.645-46.168c0.85547-1.6016 2.3086-2.7969 4.0469-3.3242 1.7344-0.53125 3.6094-0.34766 5.207 0.51172h0.007813c1.6016 0.85547 2.7969 2.3125 3.3281 4.0508 0.52734 1.7305 0.34375 3.6055-0.51562 5.207l-24.641 46.172c-0.25781 0.48047-0.69922 0.84375-1.2188 1.0078z"/></svg>
             LOG
@@ -1524,6 +1530,12 @@ window.toggleTheme = function() {
     // Canvas labels don't react to CSS, so redraw them in the new theme's colors
     if (airportLabelGroup && labelsVisible) airportLabelGroup.redraw();
     if (window.updateCircles) window.updateCircles();
+};
+
+// STATS button: opens the stats page in the same theme as the map
+window.openStats = function() {
+    var theme = document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark';
+    window.location.href = '/stats-logbook.html?theme=' + theme;
 };
 
 // ── Apply saved theme immediately, before map init ──
