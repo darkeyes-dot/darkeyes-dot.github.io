@@ -592,7 +592,7 @@ function renderGeneral() {
         (rt[k] = rt[k] || { label: p[0] + ' ' + DASH + ' ' + p[1], count: 0 }).count++;
     });
     var routes = rank(rt).filter(function(r) { return r.count > 1; });
-    html += block(label('Most Flown Routes', 'both directions') + topList('gen-routes', routes, countCols, nameCount, 'No route flown more than once yet'));
+    html += block(label('Most Flown Routes', '(both directions)') + topList('gen-routes', routes, countCols, nameCount, 'No route flown more than once yet'));
 
     var longest = fl.filter(function(f) { return f.mins; }).sort(function(a, b) { return b.mins - a.mins || a.no - b.no; });
     html += block(label('Longest Flights') + '<div class="scroll-x">' + topList('gen-longest', longest, 'minmax(250px, auto) 110px 250px auto', function(f) {
