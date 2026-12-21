@@ -527,68 +527,31 @@
             color: var(--text-main);
             padding-left: 7px;
         }
+        /* Flight Time / Airports / Routes: small label over the value, right-aligned.
+           While filters are on, the value reads "shown / total" with the shown part dimmed. */
         .header-stats {
-            display: flex; gap: 8px; align-items: center;
+            display: flex; align-items: flex-end; gap: 20px;
+            margin-left: auto;
             font-family: var(--font-mono);
             font-weight: normal;
         }
-        .header-stats span {
-            color: var(--text-muted);
-        }
-        .header-stats .stat-divider {
+        .hs-block { text-align: right; white-space: nowrap; }
+        .hs-time { min-width: 73px; }
+        .hs-airports { min-width: 52px; }
+        .hs-routes { min-width: 40px; }
+        .hs-label {
             color: var(--border-main);
-            font-size: 8px;
+            font-size: 8px; line-height: 10px;
+            letter-spacing: -0.3px;
+            margin-bottom: 2px;
         }
-        /* Ensure the main count stays green and bold */
-        .header-stats #visible-routes-count {
-            color: var(--accent-green) !important;
-            font-weight: bold;
-        }
-
-        /* ── SECONDARY STATS BAR ── */
-        #secondary-stats {
-            display: grid;
-            grid-template-columns: 1fr 1fr 1fr; /* Changed to 3 equal columns */
-            border-bottom: 1px solid var(--border-main);
-            flex-shrink: 0;
-            background: var(--bg-light);
-        }
-        .sec-stat-cell {
-            padding: 5px 8px;
-            overflow: hidden;
-        }
-        /* Only add a right border to items that aren't the last one */
-        .sec-stat-cell:not(:last-child) {
-            border-right: 1px solid var(--border-faint);
-        }
-        .sec-stat-label {
-            color: var(--border-main);
-            font-size: 8px;
-        }
-        .sec-stat-value {
-            font-size: 10px;
-            font-family: var(--font-mono);
+        .hs-value {
             color: var(--text-main);
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
+            font-size: 11px; line-height: 13px;
+            letter-spacing: -0.5px;
         }
-
-        .stat-arrow {
-            width: 9px;
-            height: 9px;
-            color: var(--border-main);
-            cursor: pointer;
-            transition: color 0.2s;
-        }
-        .stat-arrow:hover {
-            color: var(--text-main);
-        }
-
-        #visible-routes-count {
-            color: var(--accent-green);
-            font-family: var(--font-mono);
-        }
+        .hs-value .hs-part, .hs-value .hs-sep { color: var(--text-muted); }
+        .hs-value .hs-sep { margin: 0 4px; }
 
         #sidebar-routes { padding: 0; overflow-y: auto; flex-grow: 1; background: var(--bg-dark); }
 
@@ -1055,6 +1018,7 @@
         .lb-dropdown { z-index: 10000; }
         .lb-dropdown .opt-badge { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
         .lb-dd-full .opt-label { flex-shrink: 0; overflow: visible; }      /* airframe registrations never get cut off */
+        .lb-mark { margin-right: 5px; }                                    /* • in front of aircraft / liveries already in the logbook */
         [data-theme="light"] .lb-dropdown .dropdown-opt:hover,
         [data-theme="light"] .lb-dropdown .dropdown-opt.highlighted { background: #cfcfcf; }
 
@@ -1143,6 +1107,10 @@
                 display: block !important;
             }
 
+            /* Keep the header stats clear of the X button */
+            #routes-label { padding-right: 52px; }
+            .header-stats { gap: 12px; }
+
             /* Adjust filter container padding to avoid overlapping the button */
             #filter-container {
                 padding-top: 30px;
@@ -1171,55 +1139,22 @@
                 <span style="letter-spacing: 0px;">darkeyes</span>
         </div>
         <div class="header-stats">
-            <span style="color: var(--text-main);"id="visible-flight-time" title="Total Flight Time">0h 0m</span>
-            <span class="stat-divider">Flight Time |</span>
-            <span style="color: var(--text-main);" id="visible-unique-dest" title="Unique Destinations">0</span>
-            <span class="stat-divider">Airports |</span>
-            <span id="visible-routes-count" title="Total Visible Routes">0</span>
-            <span class="stat-divider">Routes</span>
+            <div class="hs-block hs-time" title="Flight time">
+                <div class="hs-label">Flight Time</div>
+                <div class="hs-value" id="visible-flight-time">0h 0m</div>
+            </div>
+            <div class="hs-block hs-airports" title="Airports">
+                <div class="hs-label">Airports</div>
+                <div class="hs-value" id="visible-unique-dest">0</div>
+            </div>
+            <div class="hs-block hs-routes" title="Routes">
+                <div class="hs-label">Routes</div>
+                <div class="hs-value" id="visible-routes-count">0</div>
+            </div>
         </div>
 
         <button class="mobile-close-btn" onclick="toggleLeftPanel()">X</button>
 
-    </div>
-
-    <div id="secondary-stats">
-        <div class="sec-stat-cell">
-            <div class="sec-stat-label">Top Airport</div>
-            <div style="display: flex; align-items: center; justify-content: space-between;">
-                <div class="sec-stat-value" style="flex: 1; min-width: 0; padding-right: 5px;">
-                    <span id="rank-top-airport" style="color:var(--border-main); font-size:8px; margin-right:2px; display:none;">1.</span><span id="stat-top-airport">—</span>
-                </div>
-                <div style="display: flex; flex-direction: column; gap: 2px; flex-shrink: 0;">
-                    <svg onclick="cycleStat('airport', -1)" class="stat-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"></polyline></svg>
-                    <svg onclick="cycleStat('airport', 1)" class="stat-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
-                </div>
-            </div>
-        </div>
-        <div class="sec-stat-cell">
-            <div class="sec-stat-label">Top Aircraft</div>
-            <div style="display: flex; align-items: center; justify-content: space-between;">
-                <div class="sec-stat-value" style="flex: 1; min-width: 0; padding-right: 5px;">
-                    <span id="rank-top-aircraft" style="color:var(--border-main); font-size:8px; margin-right:2px; display:none;">1.</span><span id="stat-top-aircraft">—</span>
-                </div>
-                <div style="display: flex; flex-direction: column; gap: 2px; flex-shrink: 0;">
-                    <svg onclick="cycleStat('aircraft', -1)" class="stat-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"></polyline></svg>
-                    <svg onclick="cycleStat('aircraft', 1)" class="stat-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
-                </div>
-            </div>
-        </div>
-        <div class="sec-stat-cell">
-            <div class="sec-stat-label">Top Livery</div>
-            <div style="display: flex; align-items: center; justify-content: space-between;">
-                <div class="sec-stat-value" style="flex: 1; min-width: 0; padding-right: 5px;">
-                    <span id="rank-top-livery" style="color:var(--border-main); font-size:8px; margin-right:2px; display:none;">1.</span><span id="stat-top-livery">—</span>
-                </div>
-                <div style="display: flex; flex-direction: column; gap: 2px; flex-shrink: 0;">
-                    <svg onclick="cycleStat('livery', -1)" class="stat-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"></polyline></svg>
-                    <svg onclick="cycleStat('livery', 1)" class="stat-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
-                </div>
-            </div>
-        </div>
     </div>
 
     <div id="sidebar-routes">
@@ -2905,51 +2840,6 @@ function formatAircraft(name) {
 window.selectedFlightIndices = new Set();
 window.hoveredFlightIndex = null;
 
-window.statsData = {
-    airport: { list: [], index: 0 },
-    aircraft: { list: [], index: 0 },
-    livery: { list: [], index: 0 }
-};
-
-window.cycleStat = function(type, direction) {
-    var data = window.statsData[type];
-    if (!data.list || data.list.length === 0) return;
-
-    data.index += direction;
-    // Loop around to the start/end if they click past the bounds
-    if (data.index < 0) data.index = data.list.length - 1;
-    if (data.index >= data.list.length) data.index = 0;
-
-    window.updateStatDisplay(type);
-};
-
-window.updateStatDisplay = function(type) {
-    var data = window.statsData[type];
-    var valEl = document.getElementById('stat-top-' + type);
-    var rankEl = document.getElementById('rank-top-' + type);
-
-    if (!data.list || data.list.length === 0) {
-        if (valEl) valEl.textContent = '—';
-        if (rankEl) {
-            rankEl.textContent = '';
-            rankEl.style.display = 'none';
-        }
-        return;
-    }
-
-    var item = data.list[data.index];
-    
-    // Only put the name here so it can cleanly truncate with ...
-    if (valEl) valEl.textContent = item.name; 
-
-    if (rankEl) {
-        // Combine the rank and the count inside the gray styled span
-        rankEl.textContent = (data.index + 1) + '.[' + item.count + ']';
-        rankEl.style.display = 'inline';
-        rankEl.style.marginRight = '4px'; // Just giving it a tiny bit of breathing room
-    }
-};
-
 document.addEventListener('keydown', function(e) {
     var tag = e.target.tagName.toLowerCase();
     if (tag === 'input' || tag === 'textarea' || tag === 'select' || e.target.isContentEditable) return;
@@ -3631,7 +3521,7 @@ var Logbook = (function() {
         var html = '', group = null;
         items.forEach(function(it, i) {
             if (it.group && it.group !== group) { group = it.group; html += '<div class="dropdown-group-header">' + esc(group) + '</div>'; }
-            html += '<div class="dropdown-opt" data-i="' + i + '"><span class="opt-label">' + esc(it.label) + '</span>' +
+            html += '<div class="dropdown-opt" data-i="' + i + '"><span class="opt-label">' + (it.mark ? '<span class="lb-mark">•</span>' : '') + esc(it.label) + '</span>' +
                     (it.badge ? '<span class="opt-badge">' + esc(it.badge) + '</span>' : '') + '</div>';
         });
         if (!items.length) html = '<div class="no-results">' + esc(emptyText || 'No matches') + '</div>';
@@ -3882,7 +3772,7 @@ var Logbook = (function() {
             minChars: 2,
             source: function(q) {
                 var opts = data().aircraftList.map(function(a) {
-                    return { value: a.mfr + '|' + a.type, label: aircraftLabel(a), a: a };
+                    return { value: a.mfr + '|' + a.type, label: aircraftLabel(a), a: a, mark: a.count > 0 };   // • = already flown
                 });
                 opts = filterLabel(opts, q);
                 var t = q.trim();
@@ -3900,11 +3790,11 @@ var Logbook = (function() {
                 if (a) {
                     Object.keys(a.liveries).sort(function(x, y) { return a.liveries[y] - a.liveries[x]; }).forEach(function(l) {
                         seen[l] = 1;
-                        opts.push({ value: l, label: l });
+                        opts.push({ value: l, label: l, mark: d.liveries[l] > 0 });   // • = already flown
                     });
                 }
                 Object.keys(d.liveries).sort(function(x, y) { return d.liveries[y] - d.liveries[x]; }).forEach(function(l) {
-                    if (!seen[l]) opts.push({ value: l, label: l });
+                    if (!seen[l]) opts.push({ value: l, label: l, mark: d.liveries[l] > 0 });
                 });
                 opts = filterLabel(opts, q);
                 var t = q.trim();
@@ -4402,6 +4292,14 @@ var Logbook = (function() {
         els.formView.addEventListener('input', function(e) { clearErr(e.target); submissionId = null; });
 
         els.card.addEventListener('submit', function(e) { e.preventDefault(); if (!els.setView.hidden) return; filed ? newEntry() : submit(); });
+        // Ctrl+Enter (Cmd+Enter on a Mac) from anywhere in the form does the same as the FILE / NEW ENTRY button.
+        // Capture phase, so it runs before a field's own Enter handling (e.g. picking from a dropdown).
+        els.card.addEventListener('keydown', function(e) {
+            if (e.key !== 'Enter' || !(e.ctrlKey || e.metaKey) || !els.setView.hidden) return;
+            e.preventDefault(); e.stopPropagation();
+            menus.forEach(function(m) { m.close(); });
+            if (!els.submit.disabled) filed ? newEntry() : submit();
+        }, true);
         els.card.addEventListener('keydown', function(e) {
             // Enter only submits from the signature field or the button (not from half-filled fields)
             if (e.key === 'Enter' && e.target.tagName === 'INPUT' && e.target !== els.sig && !e.defaultPrevented) {
@@ -4580,78 +4478,36 @@ function renderVisibleRoutes(filteredFlights) {
     var timeSpan = document.getElementById('visible-flight-time');
     var destSpan = document.getElementById('visible-unique-dest');
 
-// ── TOP STATS ──────────────────────────────────────────
-    (function() {
-        function getRankedList(vals) {
-            if (!vals.length) return [];
-            var counts = {};
-            vals.forEach(function(v) { if (v) counts[v] = (counts[v] || 0) + 1; });
-            
-            var sortedKeys = Object.keys(counts).sort(function(a, b) { 
-                // Sort by count descending, then alphabetically ascending
-                if (counts[b] !== counts[a]) return counts[b] - counts[a];
-                return a.localeCompare(b);
-            });
-
-            // Map the sorted keys into an object with the name and the count
-            return sortedKeys.map(function(key) {
-                return { name: key, count: counts[key] };
-            });
-        }
-        var airports = [];
-        filteredFlights.forEach(function(f) {
-            if (f.departure) airports.push(f.departure);
-            if (f.arrival)   airports.push(f.arrival);
-        });
-
-        window.statsData.airport.list = getRankedList(airports);
-        window.statsData.airport.index = 0;
-
-        // Skip ATC sessions for Aircraft stats
-        window.statsData.aircraft.list = getRankedList(filteredFlights.filter(f => !f.isATC).map(function(f){ return formatAircraft(f.aircraft); }));
-        window.statsData.aircraft.index = 0;
-
-        window.statsData.livery.list = getRankedList(filteredFlights.map(function(f){ return f.livery; }));
-        window.statsData.livery.index = 0;
-
-        updateStatDisplay('airport');
-        updateStatDisplay('aircraft');
-        updateStatDisplay('livery');
-    })();
-    // ── END TOP STATS ──────────────────────────────────────
-
-    var totalMinutes = 0;
-    var uniqueAirports = new Set(); // Changed variable name for clarity
-    var routeCount = 0;
-
-    filteredFlights.forEach(function(f) {
-        // 1. Add BOTH departures and arrivals to the Set, regardless of ATC status
-        if (f.departure) uniqueAirports.add(f.departure);
-        if (f.arrival) uniqueAirports.add(f.arrival);
-
-        // 2. Keep the route counting and flight time logic restricted to non-ATC flights
-        if (!f.isATC) {
-            routeCount++;
-            if (f.duration) {
-                var timeParts = f.duration.split(':');
-                if (timeParts.length === 2) {
-                    var hrs = parseInt(timeParts[0], 10);
-                    var mins = parseInt(timeParts[1], 10);
-                    if (!isNaN(hrs) && !isNaN(mins)) {
-                        totalMinutes += (hrs * 60) + mins;
-                    }
-                }
+    // ── HEADER STATS: Flight Time / Airports / Routes ──
+    // Airports count ATC sessions too; flight time and routes are flights only.
+    function headerTotals(list) {
+        var minutes = 0, airports = new Set(), routes = 0;
+        list.forEach(function(f) {
+            if (f.departure) airports.add(f.departure);
+            if (f.arrival) airports.add(f.arrival);
+            if (f.isATC) return;
+            routes++;
+            var p = String(f.duration || '').split(':');
+            if (p.length === 2) {
+                var h = parseInt(p[0], 10), m = parseInt(p[1], 10);
+                if (!isNaN(h) && !isNaN(m)) minutes += h * 60 + m;
             }
-        }
-    });
-
-    var totalHrs = Math.floor(totalMinutes / 60);
-    var totalMins = totalMinutes % 60;
-    var timeString = totalHrs + 'h ' + totalMins + 'm';
-
-    countSpan.textContent = routeCount;
-    timeSpan.textContent = timeString;
-    destSpan.textContent = uniqueAirports.size;
+        });
+        return { time: Math.floor(minutes / 60) + 'h ' + (minutes % 60) + 'm', airports: airports.size, routes: routes };
+    }
+    var allFlights = window.logbookFlights || filteredFlights;
+    var shown = headerTotals(filteredFlights);
+    var total = allFlights === filteredFlights ? shown : headerTotals(allFlights);
+    var isFiltered = filteredFlights.length !== allFlights.length;
+    // While filters are on: "shown / total" (shown part dimmed); otherwise just the total
+    function statHtml(s, t) {
+        return isFiltered
+            ? '<span class="hs-part">' + escapeHtml(String(s)) + '</span><span class="hs-sep">/</span>' + escapeHtml(String(t))
+            : escapeHtml(String(t));
+    }
+    timeSpan.innerHTML = statHtml(shown.time, total.time);
+    destSpan.innerHTML = statHtml(shown.airports, total.airports);
+    countSpan.innerHTML = statHtml(shown.routes, total.routes);
 
     if (filteredFlights.length === 0) {
         container.innerHTML = '<p style="color:var(--text-muted);text-align:center;margin-top:30px;font-size:12px;">No data.</p>';

@@ -1,0 +1,770 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Logbook Stats</title>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link href="https://fonts.googleapis.com/css?family=B612+Mono" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+    <link rel="icon" type="image/x-icon" href="/images/favicon_logbook.png">
+
+    <style>
+        :root {
+            --bg: rgb(30, 30, 30);
+            --ink: rgb(224, 225, 226);
+            --muted: rgb(150, 150, 150);
+            --faint: rgb(95, 95, 95);
+            --chip: rgb(58, 58, 58);
+            --ifaet: #f5a623;
+            --ifatc: #8cc63f;
+            --live: #3fa9f5;
+            --sans: "Helvetica Neue", Helvetica, Arial, sans-serif;
+            --mono: 'B612 Mono', monospace;
+            --grain-opacity: 0.16;
+        }
+        [data-theme="light"] {
+            --bg: rgb(248, 247, 244);
+            --ink: rgb(60, 60, 60);
+            --muted: rgb(115, 115, 115);
+            --faint: rgb(175, 175, 175);
+            --chip: rgb(222, 222, 222);
+            --ifaet: #e0900c;
+            --ifatc: #6fae22;
+            --live: #1f8fe0;
+            --grain-opacity: 0.10;
+        }
+
+        *, *::before, *::after { box-sizing: border-box; }
+        html { scroll-behavior: smooth; }
+        body {
+            margin: 0;
+            background-color: var(--bg);
+            color: var(--ink);
+            font-family: var(--sans);
+            -webkit-font-smoothing: antialiased;
+        }
+        /* subtle static film grain, as in the mockups */
+        body::before {
+            content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 0;
+            opacity: var(--grain-opacity);
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+            background-size: 180px 180px;
+        }
+
+        .page { position: relative; z-index: 1; display: flex; align-items: flex-start; max-width: 1240px; padding: 36px 30px 160px 40px; }
+
+        /* ── SIDEBAR: pilot + table of contents (stays in view while the page scrolls) ── */
+        .side { position: sticky; top: 36px; width: 225px; flex: none; font-size: 14px; letter-spacing: -0.2px; }
+        .pilot { display: flex; align-items: center; gap: 6px; font-size: 14px; }
+        .pilot img { width: 17px; height: 17px; border-radius: 50%; }
+        .pilot b { font-weight: 700; }
+        .side-title { display: inline-block; margin: 12px 0 9px 25px; color: var(--ink); text-decoration: none; }
+        a.side-title:hover { text-decoration: underline; text-underline-offset: 3px; }
+        .toc { list-style: none; margin: 0; padding: 0 0 0 25px; }
+        .toc a { display: flex; align-items: center; color: var(--ink); text-decoration: none; line-height: 17px; }
+        .toc a:hover .toc-name { text-decoration: underline; text-underline-offset: 3px; }
+        .toc-box { font-family: var(--sans); font-size: 12px; width: 31px; flex: none; white-space: pre; }
+        .toc-dot { display: inline-block; width: 7px; text-align: center; }
+        .toc a.on .toc-dot::before { content: '●'; font-size: 8px; position: relative; top: -1px; }
+
+        /* ── CONTENT ── */
+        .content { flex: 1; min-width: 0; max-width: 960px; }
+        .section { position: relative; padding-right: 40px; margin-bottom: 150px; scroll-margin-top: 30px; }
+        .section:last-child { margin-bottom: 0; }
+        /* coloured line down the right side of IFAET / IFATC / Live */
+        .section[data-accent]::after {
+            content: ''; position: absolute; top: 0; right: 0; bottom: 0; width: 2px; background: var(--accent); opacity: 0.9;
+        }
+        .tag {
+            display: inline-block; margin: 0 0 40px; padding: 1px 4px;
+            background: var(--accent); color: rgb(30, 30, 30);
+            font: 700 20px/1.1 var(--sans); letter-spacing: -0.4px;
+        }
+
+        .block { margin-bottom: 62px; }
+        .block:last-child { margin-bottom: 0; }
+        .label {
+            display: inline-block; padding: 1px 12px 1px 4px; margin-bottom: 5px;
+            background: var(--chip); color: var(--ink);
+            font: 400 19px/1.2 var(--sans); letter-spacing: -0.3px;
+        }
+        .label .label-note { color: var(--muted); }
+        .big { font: 700 32px/1.18 var(--sans); letter-spacing: -0.8px; }
+        .big .unit { font-weight: 400; font-size: 22px; letter-spacing: -0.3px; }
+        .mono { font: 400 12px/1.45 var(--mono); color: var(--muted); letter-spacing: -0.2px; }
+        .mono.after { margin-top: 1px; }
+        .cols { display: grid; grid-template-columns: 390px 1fr; column-gap: 20px; }
+        .cols.wide-right { grid-template-columns: 330px 1fr; }
+        .pending { color: var(--faint); }
+
+        /* ── TOP-5 LISTS: ‹ › paging arrows sit left of the rank numbers ── */
+        .tl { display: flex; align-items: stretch; margin-left: -18px; }
+        .tl-nav { width: 18px; flex: none; display: flex; flex-direction: column; justify-content: space-between; padding: 7px 0 9px; }
+        .tl-nav button {
+            width: 14px; height: 12px; padding: 0; border: none; background: none; cursor: pointer;
+            color: var(--muted); display: flex; align-items: center; justify-content: center;
+        }
+        .tl-nav button:hover { color: var(--ink); }
+        .tl-nav button:disabled { opacity: 0.25; cursor: default; }
+        .tl-nav button:disabled:hover { color: var(--muted); }
+        .tl-nav svg { width: 9px; height: 7px; }
+        .tl-nav.none { visibility: hidden; }
+        .tl-rows { flex: 1; min-width: 0; display: grid; align-items: baseline; column-gap: 0; }
+        .tl-row { display: contents; }
+        .rk { font: 400 11px/1 var(--mono); color: var(--muted); padding-right: 3px; text-align: left; white-space: nowrap; }
+        .nm { font: 700 31px/1.27 var(--sans); letter-spacing: -0.8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+        .ct { font: 400 22px/1.27 var(--sans); letter-spacing: -0.4px; white-space: nowrap; }
+        .ct.r { text-align: right; }
+        .ct.dim { color: var(--muted); }
+        .cell-sub { display: block; font: 400 12px/1.2 var(--mono); color: var(--muted); letter-spacing: -0.2px; margin: -2px 0 4px; white-space: nowrap; }
+        .tag-mono { font: 400 12px/1 var(--mono); color: var(--muted); }
+
+        /* Big comma-separated name list */
+        .names { font: 700 31px/1.13 var(--sans); letter-spacing: -0.7px; max-width: 700px; }
+
+        /* IFAET airport cards */
+        .ap-grid { display: grid; grid-template-columns: 1fr 1fr; column-gap: 40px; row-gap: 52px; }
+        .ap-card .big { margin-top: 2px; }
+
+        .error { font: 400 12px/1.5 var(--mono); color: rgb(248, 81, 73); }
+
+        @media (max-width: 960px) {
+            .page { display: block; padding: 0 18px 100px; }
+            .side {
+                position: sticky; top: 0; z-index: 5; width: auto; margin: 0 -18px 30px; padding: 12px 18px 10px;
+                background: var(--bg); border-bottom: 1px solid var(--chip);
+                display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px;
+            }
+            .side-title { margin: 0; }
+            .toc { display: flex; flex-wrap: wrap; gap: 4px 12px; padding: 0; }
+            .section { padding-right: 16px; margin-bottom: 100px; scroll-margin-top: 90px; }
+            .cols, .cols.wide-right { grid-template-columns: 1fr; row-gap: 50px; }
+            .ap-grid { grid-template-columns: 1fr; }
+            .big { font-size: 26px; }
+            .nm, .names { font-size: 24px; }
+            .ct { font-size: 17px; }
+            .tl { margin-left: 0; }
+            .scroll-x { overflow-x: auto; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="page">
+    <nav class="side">
+        <div class="pilot"><img src="/images/pfp.png" alt=""><span><b id="pilot-name">darkeyes</b> / <span id="pilot-callsign">N2DE</span></span></div>
+        <a class="side-title" id="side-title" href="logbook.html" title="Back to the logbook map">Logbook</a>
+        <ul class="toc" id="toc"></ul>
+    </nav>
+
+    <main class="content">
+        <section class="section" id="general" data-name="General">
+            <div id="general-body"><div class="mono pending">Loading flights…</div></div>
+        </section>
+
+        <section class="section" id="ifaet" data-name="IFAET" data-accent style="--accent: var(--ifaet);">
+            <div class="tag">IFAET</div>
+            <div id="ifaet-body"><div class="mono pending">Loading…</div></div>
+        </section>
+
+        <section class="section" id="ifatc" data-name="IFATC" data-accent style="--accent: var(--ifatc);">
+            <div class="tag">IFATC</div>
+            <div id="ifatc-body"><div class="mono pending">Loading ATC sessions…</div></div>
+        </section>
+
+        <section class="section" id="live" data-name="Live" data-accent style="--accent: var(--live);">
+            <div class="tag">Live</div>
+            <div id="live-body"><div class="mono pending">Loading flights…</div></div>
+        </section>
+    </main>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════════
+// SETTINGS — dates and facts that aren't in the logbook sheets. Dates are YYYY-MM-DD.
+// ═══════════════════════════════════════════════════════════
+var CONFIG = {
+    pilot: 'darkeyes',
+    callsign: 'N2DE',
+    logbookUrl: 'logbook.html',          // "Logbook" in the sidebar links here
+
+    general: {
+        installed: '2017-12-16',          // Installed Infinite Flight
+        pro: '2018-05-24',                // Joined Infinite Flight Pro
+        // Flights are counted for a callsign by date: from its start date until the next callsign took over
+        callsigns: [
+            { code: 'N2DE',  from: '2021-01-25', to: null },          // null = present
+            { code: 'N64B',  from: '2020-10-21', to: '2021-01-22' },
+            { code: 'BDZ64', from: '2018-10-11', to: '2020-10-21' }
+        ]
+    },
+
+    ifaet: {
+        joined: '2023-03-15',
+        promotion: { title: 'SSE', date: '2026-09-17' }
+    },
+
+    ifatc: {
+        // Active periods; the total time under them is added up
+        periods: [['2021-01-21', '2023-06-23'], ['2024-02-03', '2024-05-27']],
+        region: { name: 'US East', from: '2021-04', to: '2021-10' }
+    },
+
+    live: {
+        joined: '2026-07-31',
+        // Flights and hours come from the logbook's Organization column (matched ignoring case and punctuation)
+        orgs: [
+            { name: 'daydreamers',     code: '2DE',    verb: 'Created', date: '2026-09-24', role: 'Owner' },
+            { name: 'Vela',            code: 'VELA',   verb: 'Joined',  date: '2026-09-16', role: 'Admin' },
+            { name: "Olivia's fleet",  code: 'OLIVIA', verb: 'Joined',  date: '2026-10-06' },
+            { name: "samflys' Fleet",  code: 'SAM',    verb: 'Joined',  date: '2026-09-19' }
+        ],
+        // Your own fleet: flights, hours and aircraft type come from the logbook's Airframe column
+        fleet: {
+            org: 'daydreamers',
+            airframes: [
+                { id: 'N2SE', purchased: '2026-09-24' },
+                { id: 'N2DE', purchased: '2026-10-01' }
+            ]
+        }
+    }
+};
+
+// Same sources as the logbook map
+var FLIGHTS_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vRlxVfQ2tN8yza3eILYJ-KO9A3h5w_IygXl0fgKAmLNWyovhQkGbfO_u15d3NDf6pOaPn8guj1qVIoF/pub?gid=1016795298&single=true&output=csv";
+var ATC_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vRU1VT5H_li0QNytw6EDCNINd4jlyLuAT1CJiwyy7-EdjwqClCdPMseakuTPbJgQJ3yUDCQ-YBQ4TIz/pub?output=csv";
+var IFAET_URL = '/data/' + encodeURIComponent('IFAET logbook - Sheet1.csv');
+var FLOWN_AIRPORTS_URL = '/data/airports-flown.csv';
+var FULL_AIRPORTS_URL = 'https://raw.githubusercontent.com/davidmegginson/ourairports-data/main/airports.csv';
+var CODE_ALIASES = { 'EGOD': 'EGFD', 'NZIR': 'NZWD', 'O5U': '05U', 'VHHX': 'VHHH' };
+var HIDDEN_LIVERIES = ['gts', 'gt', 'g', 'standard'];   // left out of Most Flown Liveries
+var PAGE = 5;                                            // rows per top list
+
+// ═══════════════════════════════════════════════════════════
+// THEME (same saved setting as the logbook map)
+// ═══════════════════════════════════════════════════════════
+try { document.documentElement.setAttribute('data-theme', localStorage.getItem('flightsmart-theme') || 'dark'); } catch (e) {}
+
+// ═══════════════════════════════════════════════════════════
+// HELPERS
+// ═══════════════════════════════════════════════════════════
+var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+var DASH = '–';
+
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function(c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function num(n) { return Number(n).toLocaleString('en-US'); }
+function plural(n, word) { return num(n) + ' ' + word + (n === 1 ? '' : 's'); }
+function norm(s) { return String(s || '').toLowerCase().replace(/[^a-z0-9]/g, ''); }
+
+// "12/20/2026", "2026-12-20", "2026-12" -> local Date (midnight); null if unreadable
+function parseDate(v) {
+    v = String(v || '').trim();
+    var m;
+    if ((m = /^(\d{4})-(\d{1,2})(?:-(\d{1,2}))?/.exec(v))) return new Date(+m[1], +m[2] - 1, m[3] ? +m[3] : 1);
+    if ((m = /^(\d{1,2})\/(\d{1,2})\/(\d{2,4})/.exec(v))) {
+        var y = +m[3]; if (y < 100) y += 2000;
+        return new Date(y, +m[1] - 1, +m[2]);
+    }
+    return null;
+}
+function fmtDate(d) { return d ? MONTHS[d.getMonth()] + ' ' + d.getDate() + ', ' + d.getFullYear() : ''; }
+function fmtMonth(d) { return d ? MONTHS[d.getMonth()] + ' ' + d.getFullYear() : ''; }
+function today() { var n = new Date(); return new Date(n.getFullYear(), n.getMonth(), n.getDate()); }
+
+// Calendar difference between two dates: { y, m, d }
+function diffYMD(a, b) {
+    var y = b.getFullYear() - a.getFullYear(), m = b.getMonth() - a.getMonth(), d = b.getDate() - a.getDate();
+    if (d < 0) { m--; d += new Date(b.getFullYear(), b.getMonth(), 0).getDate(); }
+    if (m < 0) { y--; m += 12; }
+    return { y: y, m: m, d: d };
+}
+function fmtYMD(p) {
+    var parts = [];
+    if (p.y) parts.push(p.y + (p.y === 1 ? ' year' : ' years'));
+    if (p.m) parts.push(p.m + (p.m === 1 ? ' month' : ' months'));
+    if (p.d) parts.push(p.d + (p.d === 1 ? ' day' : ' days'));
+    return parts.join(', ');
+}
+function ago(d) {
+    if (!d) return '';
+    var t = today();
+    if (d.getTime() === t.getTime()) return 'today';
+    if (d > t) return 'in ' + fmtYMD(diffYMD(t, d));
+    return fmtYMD(diffYMD(d, t)) + ' ago';
+}
+
+// "1:30", "1:30:00" -> minutes; null if unreadable
+function minutesOf(v) {
+    var m = /^(\d{1,3}):(\d{1,2})(?::\d{1,2})?$/.exec(String(v || '').trim());
+    return m ? (+m[1]) * 60 + (+m[2]) : null;
+}
+function fmtHM(mins) { return Math.floor(mins / 60) + ':' + ('0' + (mins % 60)).slice(-2); }
+function fmtHours(mins) { return mins < 60 ? mins + 'm' : num(Math.floor(mins / 60)) + 'h'; }
+
+// Count values -> [{ key, label, count, ... }] most first, then A–Z
+function rank(map) {
+    return Object.keys(map).map(function(k) { return map[k]; })
+        .sort(function(a, b) { return b.count - a.count || String(a.label).localeCompare(String(b.label)); });
+}
+
+function parseCsv(url, header) {
+    return new Promise(function(resolve, reject) {
+        Papa.parse(url, { download: true, header: !!header, skipEmptyLines: true,
+            complete: function(r) { resolve(r.data); }, error: function(e) { reject(e); } });
+    });
+}
+
+// ═══════════════════════════════════════════════════════════
+// DATA
+// ═══════════════════════════════════════════════════════════
+var DATA = { flights: null, atc: null, ifaet: null, airports: {}, errors: {} };
+
+function code(v) { var c = String(v || '').trim().toUpperCase(); return CODE_ALIASES[c] || c; }
+
+// Logbook sheet (columns A–L), same rows the logbook map draws. N° = position in the sheet.
+function loadFlights() {
+    return parseCsv(FLIGHTS_URL).then(function(rows) {
+        var out = [];
+        rows.slice(2).forEach(function(row) {
+            if (row.length < 7 || !String(row[5] || '').trim() || !String(row[6] || '').trim()) return;
+            var mfr = String(row[2] || '').trim(), type = String(row[3] || '').trim();
+            out.push({
+                no: out.length + 1,
+                date: parseDate(row[0]),
+                mins: minutesOf(row[1]),
+                duration: String(row[1] || '').trim(),
+                mfr: mfr, type: type,
+                aircraft: (mfr + ' ' + type).trim(),
+                livery: String(row[4] || '').trim() || 'Standard',
+                dep: code(row[5]), arr: code(row[6]),
+                org: String(row[9] || '').trim(),
+                airframe: String(row[10] || '').trim()
+            });
+        });
+        // One spelling per aircraft everywhere ("Cub Crafters XCub" = "CubCrafters XCub"): the most used one
+        var spell = {};
+        out.forEach(function(f) { var k = norm(f.aircraft), s = spell[k] || (spell[k] = {}); s[f.aircraft] = (s[f.aircraft] || 0) + 1; });
+        out.forEach(function(f) {
+            var s = spell[norm(f.aircraft)];
+            f.aircraft = Object.keys(s).sort(function(a, b) { return s[b] - s[a]; })[0];
+        });
+        DATA.flights = out;
+    });
+}
+
+// IFATC sheet: columns found by their header names (falls back to Date, Duration, Station, Airport, Ops, Additional Controllers)
+function loadAtc() {
+    return parseCsv(ATC_URL).then(function(rows) {
+        var head = (rows[0] || []).map(function(h) { return String(h || '').toLowerCase(); });
+        function col(re, fallback) { var i = head.findIndex(function(h) { return re.test(h); }); return i >= 0 ? i : fallback; }
+        var C = { date: col(/^date/, 0), dur: col(/duration/, 1), station: col(/station/, 2), airport: col(/airport/, 3),
+                  ops: col(/^ops/, 4), ctrl: col(/controller/, 5) };
+        var out = [];
+        rows.slice(1).forEach(function(row) {
+            var ap = code(row[C.airport]);
+            if (!ap || String(row[C.date] || '').toLowerCase().indexOf('date') === 0) return;
+            out.push({
+                date: parseDate(row[C.date]),
+                mins: minutesOf(row[C.dur]),
+                station: String(row[C.station] || '').trim(),
+                airport: ap,
+                ops: String(row[C.ops] == null ? '' : row[C.ops]).trim(),
+                controllers: String(row[C.ctrl] || '').trim()
+            });
+        });
+        DATA.atc = out;
+    });
+}
+
+function loadIfaet() {
+    return parseCsv(IFAET_URL, true).then(function(rows) {
+        DATA.ifaet = rows.filter(function(r) { return r.Airport && r.Airport.trim(); }).map(function(r) {
+            return {
+                airport: code(r.Airport),
+                start: parseDate(r['Start Date']),
+                end: parseDate(r['RFR Date']),
+                drafts: String(r.Drafts || '').trim()
+            };
+        });
+    });
+}
+
+// Airports: the small flown list first; the full world list only if something is missing (e.g. IFAET airports)
+var regionNames = null;
+try { regionNames = new Intl.DisplayNames(['en'], { type: 'region' }); } catch (e) {}
+function addAirports(rows, onlyNew) {
+    rows.forEach(function(r) {
+        if (!r.ident) return;
+        var country = r.iso_country;
+        if (country && regionNames) { try { country = regionNames.of(country); } catch (e) {} }
+        var ap = { name: r.name || r.ident, municipality: (r.municipality || '').trim(), country: country || '' };
+        [r.ident, r.gps_code, r.iata_code, r.local_code].forEach(function(c) {
+            c = String(c || '').trim().toUpperCase();
+            if (c && (!onlyNew || !DATA.airports[c])) DATA.airports[c] = ap;
+        });
+    });
+}
+function neededAirports() {
+    var s = {};
+    (DATA.flights || []).forEach(function(f) { s[f.dep] = s[f.arr] = 1; });
+    (DATA.atc || []).forEach(function(a) { s[a.airport] = 1; });
+    (DATA.ifaet || []).forEach(function(a) { s[a.airport] = 1; });
+    return Object.keys(s);
+}
+var fullAirportsRequested = false;
+function loadFullAirportsIfNeeded() {
+    if (fullAirportsRequested) return;
+    if (!neededAirports().some(function(c) { return !DATA.airports[c]; })) return;
+    fullAirportsRequested = true;
+    parseCsv(FULL_AIRPORTS_URL, true).then(function(rows) { addAirports(rows, true); renderAll(); }).catch(function() {});
+}
+
+// ═══════════════════════════════════════════════════════════
+// TOP-5 LISTS (paging with the arrows left of the ranks)
+// ═══════════════════════════════════════════════════════════
+var LISTS = {};          // id -> { items, cols, row }
+var listPage = {};       // id -> page (kept across re-renders)
+var ARROW_UP = '<svg viewBox="0 0 8 6" aria-hidden="true"><path d="M0.8 5L4 1.6L7.2 5" fill="none" stroke="currentColor" stroke-width="1.2"/></svg>';
+var ARROW_DN = '<svg viewBox="0 0 8 6" aria-hidden="true"><path d="M0.8 1L4 4.4L7.2 1" fill="none" stroke="currentColor" stroke-width="1.2"/></svg>';
+
+// items: array; cols: CSS grid-template-columns (after the rank column); row(item) -> cell HTML
+function topList(id, items, cols, row, emptyText) {
+    LISTS[id] = { items: items, cols: cols, row: row, empty: emptyText };
+    return '<div class="tl" id="tl-' + id + '">' + listInner(id) + '</div>';
+}
+function listInner(id) {
+    var L = LISTS[id], n = L.items.length;
+    if (!n) return '<div class="mono" style="margin-left:18px">' + esc(L.empty || 'Nothing yet') + '</div>';
+    var pages = Math.ceil(n / PAGE);
+    var p = Math.min(listPage[id] || 0, pages - 1);
+    listPage[id] = p;
+    var html = '<div class="tl-nav' + (pages > 1 ? '' : ' none') + '">' +
+        '<button type="button" data-list="' + id + '" data-dir="-1" title="Previous 5"' + (p === 0 ? ' disabled' : '') + '>' + ARROW_UP + '</button>' +
+        '<button type="button" data-list="' + id + '" data-dir="1" title="Next 5"' + (p >= pages - 1 ? ' disabled' : '') + '>' + ARROW_DN + '</button></div>';
+    html += '<div class="tl-rows" style="grid-template-columns: 22px ' + L.cols + ';">';
+    L.items.slice(p * PAGE, p * PAGE + PAGE).forEach(function(it, i) {
+        html += '<div class="tl-row"><span class="rk">' + (p * PAGE + i + 1) + '.</span>' + L.row(it) + '</div>';
+    });
+    return html + '</div>';
+}
+document.addEventListener('click', function(e) {
+    var b = e.target.closest('.tl-nav button');
+    if (!b || b.disabled) return;
+    var id = b.getAttribute('data-list');
+    listPage[id] = (listPage[id] || 0) + (+b.getAttribute('data-dir'));
+    document.getElementById('tl-' + id).innerHTML = listInner(id);
+});
+
+// ═══════════════════════════════════════════════════════════
+// SECTIONS
+// ═══════════════════════════════════════════════════════════
+function label(text, note) { return '<div class="label">' + esc(text) + (note ? ' <span class="label-note">' + esc(note) + '</span>' : '') + '</div>'; }
+function block(inner) { return '<div class="block">' + inner + '</div>'; }
+function dateBlock(title, iso, note) {
+    var d = parseDate(iso);
+    return block(label(title) + '<div class="big">' + esc(fmtDate(d)) + '</div><div class="mono after">' + esc(note || ago(d)) + '</div>');
+}
+function airportsLoaded() { return Object.keys(DATA.airports).length > 0; }
+function countriesOf(codes) {
+    var s = {};
+    codes.forEach(function(c) { var a = DATA.airports[c]; if (a && a.country) s[a.country] = 1; });
+    return Object.keys(s).length;
+}
+function uniqueAirportsBlock(codes, title) {
+    var n = countriesOf(codes);
+    var tail = !airportsLoaded() ? '' : ' <span class="unit">across ' + num(n) + (n === 1 ? ' country' : ' different countries') + '</span>';
+    return block(label(title || 'Unique Airports') + '<div class="big">' + num(codes.length) + tail + '</div>');
+}
+function airportName(c) { var a = DATA.airports[c]; return a ? a.name : ''; }
+
+// ── GENERAL ──
+function renderGeneral() {
+    var el = document.getElementById('general-body');
+    if (DATA.errors.flights) { el.innerHTML = '<div class="error">Couldn’t load the logbook: ' + esc(DATA.errors.flights) + '</div>'; return; }
+    if (!DATA.flights) return;
+    var fl = DATA.flights, G = CONFIG.general, html = '';
+
+    html += dateBlock('Installed Infinite Flight', G.installed);
+    html += dateBlock('Joined Infinite Flight Pro', G.pro);
+
+    var totalMins = 0, timed = 0;
+    fl.forEach(function(f) { if (f.mins) { totalMins += f.mins; timed++; } });
+    html += '<div class="block cols">' +
+        '<div>' + label('Logged Flights') + '<div class="big">' + num(fl.length) + '</div></div>' +
+        '<div>' + label('Logged Flight Hours') + '<div class="big">' + num(Math.floor(totalMins / 60)) + '</div></div></div>';
+
+    // Airports (each flight counts once per airport)
+    var aps = {};
+    fl.forEach(function(f) {
+        [f.dep, f.arr].filter(function(c, i, a) { return a.indexOf(c) === i; }).forEach(function(c) {
+            (aps[c] = aps[c] || { label: c, count: 0 }).count++;
+        });
+    });
+    html += uniqueAirportsBlock(Object.keys(aps));
+
+    html += '<div class="block cols">' +
+        '<div>' + label('Most Visited Airports') +
+            topList('gen-airports', rank(aps), 'auto 1fr', function(a) {
+                return '<span class="nm" title="' + esc(airportName(a.label)) + '">' + esc(a.label) + '</span><span class="ct" style="padding-left:30px">' + num(a.count) + '</span>';
+            }) + '</div>' +
+        '<div>' + label('Average Flight Time') + '<div class="big">' + (timed ? fmtHM(Math.round(totalMins / timed)) : DASH) + '</div></div></div>';
+
+    // Aircraft (spellings already merged when loading)
+    var ac = {};
+    fl.forEach(function(f) {
+        if (!f.aircraft) return;
+        (ac[f.aircraft] = ac[f.aircraft] || { label: f.aircraft, count: 0 }).count++;
+    });
+    var countCols = 'minmax(0, 420px) 60px';
+    function nameCount(a) { return '<span class="nm" title="' + esc(a.label) + '">' + esc(a.label) + '</span><span class="ct r">' + num(a.count) + '</span>'; }
+    html += block(label('Most Flown Aircraft') + topList('gen-aircraft', rank(ac), countCols, nameCount));
+
+    var lv = {};
+    fl.forEach(function(f) {
+        if (HIDDEN_LIVERIES.indexOf(f.livery.toLowerCase()) >= 0) return;
+        var k = f.livery.toLowerCase();
+        (lv[k] = lv[k] || { label: f.livery, count: 0 }).count++;
+    });
+    html += block(label('Most Flown Liveries') + topList('gen-liveries', rank(lv), countCols, nameCount));
+
+    // Routes: both directions together, only routes flown more than once (pattern work at one airport left out)
+    var rt = {};
+    fl.forEach(function(f) {
+        if (f.dep === f.arr) return;
+        var p = [f.dep, f.arr].sort(), k = p.join('|');
+        (rt[k] = rt[k] || { label: p[0] + ' ' + DASH + ' ' + p[1], count: 0 }).count++;
+    });
+    var routes = rank(rt).filter(function(r) { return r.count > 1; });
+    html += block(label('Most Flown Routes', 'both directions') + topList('gen-routes', routes, countCols, nameCount, 'No route flown more than once yet'));
+
+    var longest = fl.filter(function(f) { return f.mins; }).sort(function(a, b) { return b.mins - a.mins || a.no - b.no; });
+    html += block(label('Longest Flights') + '<div class="scroll-x">' + topList('gen-longest', longest, 'minmax(250px, auto) 110px 250px auto', function(f) {
+        return '<span class="nm">' + esc(f.dep + ' ' + DASH + ' ' + f.arr) + '</span>' +
+               '<span class="ct">' + esc(fmtHM(f.mins)) + '</span>' +
+               '<span class="ct" style="overflow:hidden;text-overflow:ellipsis" title="' + esc(f.aircraft) + '">' + esc(f.aircraft) + '</span>' +
+               '<span class="ct" style="padding-left:12px">N°' + f.no + '</span>';
+    }) + '</div>');
+
+    // Callsigns: a flight belongs to the callsign with the latest start date on or before it
+    var cs = G.callsigns.map(function(c) { return { code: c.code, from: parseDate(c.from), to: c.to ? parseDate(c.to) : null, count: 0 }; });
+    var byStart = cs.slice().sort(function(a, b) { return b.from - a.from; });
+    fl.forEach(function(f) {
+        if (!f.date) return;
+        var c = byStart.find(function(c) { return c.from <= f.date; });
+        if (c && (!c.to || f.date <= c.to)) c.count++;
+    });
+    html += block(label('Callsigns') + '<div class="scroll-x"><div class="tl-rows" style="grid-template-columns: 150px 150px minmax(0, 1fr);">' +
+        cs.map(function(c) {
+            var end = c.to || today();
+            return '<div class="tl-row"><span class="nm">' + esc(c.code) + '</span>' +
+                '<span class="ct">' + esc(plural(c.count, 'flight')) + '</span>' +
+                '<span class="ct">' + esc(fmtDate(c.from) + ' ' + DASH + ' ' + (c.to ? fmtDate(c.to) : 'Present')) +
+                '<span class="cell-sub">' + esc(fmtYMD(diffYMD(c.from, end)) || 'under a day') + '</span></span></div>';
+        }).join('') + '</div></div>');
+
+    el.innerHTML = html;
+}
+
+// ── IFAET ──
+function renderIfaet() {
+    var el = document.getElementById('ifaet-body'), I = CONFIG.ifaet, html = '';
+    html += dateBlock('Joined', I.joined);
+    html += dateBlock('Promoted to ' + I.promotion.title, I.promotion.date);
+
+    if (DATA.errors.ifaet) {
+        html += block('<div class="error">Couldn’t load ' + esc(decodeURIComponent(IFAET_URL)) + ': ' + esc(DATA.errors.ifaet) + '</div>');
+    } else if (DATA.ifaet) {
+        var done = DATA.ifaet.filter(function(a) { return a.end; });
+        html += block(label('Airports Completed') + '<div class="big">' + num(done.length) + '</div>');
+        html += '<div class="block ap-grid">' + DATA.ifaet.map(function(a) {
+            var name = airportName(a.airport) || (airportsLoaded() ? a.airport : '…');
+            var when, drafts = /^\d+$/.test(a.drafts) ? plural(+a.drafts, 'draft') : '';
+            if (a.end) when = (a.start ? fmtDate(a.start) + ' ' + DASH + ' ' : '') + fmtDate(a.end);
+            else when = a.start ? 'Started ' + fmtDate(a.start) + ' ' + DASH + ' in progress' : 'In progress';
+            return '<div class="ap-card">' + label(a.airport) + '<div class="big">' + esc(name) + '</div>' +
+                   '<div class="mono after">' + esc(when) + '</div>' + (drafts ? '<div class="mono">' + esc(drafts) + '</div>' : '') + '</div>';
+        }).join('') + '</div>';
+    } else {
+        html += '<div class="mono pending">Loading airports…</div>';
+    }
+    el.innerHTML = html;
+}
+
+// ── IFATC ──
+function renderIfatc() {
+    var el = document.getElementById('ifatc-body'), A = CONFIG.ifatc, html = '';
+
+    // Activity periods + their total length
+    var tot = { y: 0, m: 0, d: 0 };
+    var lines = A.periods.map(function(p) {
+        var a = parseDate(p[0]), b = p[1] ? parseDate(p[1]) : today(), x = diffYMD(a, b);
+        tot.y += x.y; tot.m += x.m; tot.d += x.d;
+        return '<div class="big">' + esc(fmtDate(a) + ' ' + DASH + ' ' + (p[1] ? fmtDate(b) : 'Present')) + '</div>';
+    });
+    tot.m += Math.floor(tot.d / 30); tot.d %= 30;
+    tot.y += Math.floor(tot.m / 12); tot.m %= 12;
+    html += block(label('Active') + lines.join('') + '<div class="mono after">' + esc(fmtYMD(tot)) + ' in total</div>');
+
+    if (DATA.errors.atc) { el.innerHTML = html + '<div class="error">Couldn’t load the ATC logbook: ' + esc(DATA.errors.atc) + '</div>'; return; }
+    if (!DATA.atc) { el.innerHTML = html + '<div class="mono pending">Loading ATC sessions…</div>'; return; }
+    var s = DATA.atc;
+
+    var ops = 0, opsPlus = false;
+    s.forEach(function(x) { var m = /^(\d+)(\+)?/.exec(x.ops.replace(/,/g, '')); if (m) { ops += +m[1]; if (m[2]) opsPlus = true; } });
+    html += '<div class="block cols">' +
+        '<div>' + label('Total Sessions') + '<div class="big">' + num(s.length) + '</div></div>' +
+        '<div>' + label('Total Operations') + '<div class="big">' + num(ops) + (opsPlus ? '+' : '') + '</div></div></div>';
+
+    var aps = {};
+    s.forEach(function(x) { (aps[x.airport] = aps[x.airport] || { label: x.airport, count: 0 }).count++; });
+    html += uniqueAirportsBlock(Object.keys(aps));
+
+    var longest = s.filter(function(x) { return x.mins; }).sort(function(a, b) { return b.mins - a.mins; });
+    html += '<div class="block cols wide-right">' +
+        '<div>' + label('Most Staffed Airports') +
+            topList('atc-airports', rank(aps), 'auto 1fr', function(a) {
+                return '<span class="nm" title="' + esc(airportName(a.label)) + '">' + esc(a.label) + '</span><span class="ct" style="padding-left:30px">' + num(a.count) + '</span>';
+            }) + '</div>' +
+        '<div class="scroll-x">' + label('Longest Sessions') +
+            topList('atc-longest', longest, '120px 95px 115px auto', function(x) {
+                var o = /^\d/.test(x.ops) ? x.ops + ' ops' : DASH;
+                return '<span class="nm">' + esc(x.airport) + '</span><span class="ct">' + esc(fmtHM(x.mins)) + '</span>' +
+                       '<span class="ct' + (/^\d/.test(x.ops) ? '' : ' dim') + '">' + esc(o) + '</span><span class="ct">' + esc(x.station || DASH) + '</span>';
+            }) + '</div></div>';
+
+    var r = A.region;
+    html += block(label('Region', fmtMonth(parseDate(r.from)) + ' ' + DASH + ' ' + fmtMonth(parseDate(r.to))) + '<div class="big">' + esc(r.name) + '</div>');
+
+    // Additional controllers: "A: Chris Wing, T: Captain_Piotr" -> names, most often first
+    var ctrl = {};
+    s.forEach(function(x) {
+        x.controllers.split(/[,;\n]/).forEach(function(part) {
+            var n = part.replace(/^\s*[A-Za-z]{1,4}\s*:\s*/, '').trim();
+            if (!n || /^(n\/?a|none|-+)$/i.test(n)) return;
+            var k = n.toLowerCase();
+            (ctrl[k] = ctrl[k] || { label: n, count: 0 }).count++;
+        });
+    });
+    var names = rank(ctrl).map(function(c) { return c.label; });
+    if (names.length) html += block(label('Controlled Alongside') + '<div class="names">' + names.map(esc).join(', ') + '</div>');
+
+    el.innerHTML = html;
+}
+
+// ── LIVE ──
+function renderLive() {
+    var el = document.getElementById('live-body'), L = CONFIG.live, html = '';
+    html += dateBlock('Joined', L.joined);
+    if (DATA.errors.flights) { el.innerHTML = html; return; }
+    if (!DATA.flights) { el.innerHTML = html + '<div class="mono pending">Loading flights…</div>'; return; }
+
+    var live = DATA.flights.filter(function(f) { return f.org || f.airframe; });
+    var liveMins = live.reduce(function(t, f) { return t + (f.mins || 0); }, 0);
+    html += '<div class="block cols">' +
+        '<div>' + label('Logged Flights') + '<div class="big">' + num(live.length) + '</div></div>' +
+        '<div>' + label('Logged Flight Hours') + '<div class="big">' + num(Math.floor(liveMins / 60)) + '</div></div></div>';
+
+    function totals(list) { return { n: list.length, mins: list.reduce(function(t, f) { return t + (f.mins || 0); }, 0) }; }
+    var ROW_COLS = 'minmax(230px, 270px) 120px 70px auto 1fr';
+    function row(title, sub, t, verb, date, role) {
+        var d = parseDate(date);
+        return '<div class="tl-row"><span class="nm" title="' + esc(title) + '">' + esc(title) + '<span class="cell-sub">' + esc(sub) + '</span></span>' +
+            '<span class="ct">' + esc(plural(t.n, 'flight')) + '<span class="cell-sub">&nbsp;</span></span>' +
+            '<span class="ct">' + esc(fmtHours(t.mins)) + '<span class="cell-sub">&nbsp;</span></span>' +
+            '<span class="ct">' + (d ? esc(verb + ' ' + fmtDate(d)) + '<span class="cell-sub">' + esc(ago(d)) + '</span>' : '') + '</span>' +
+            '<span class="tag-mono" style="padding-left:24px">' + esc(role || '') + '</span></div>';
+    }
+
+    html += block(label('Organizations') + '<div class="scroll-x"><div class="tl-rows" style="grid-template-columns:' + ROW_COLS + '; row-gap: 14px;">' +
+        L.orgs.map(function(o) {
+            return row(o.name, o.code, totals(live.filter(function(f) { return norm(f.org) === norm(o.name); })), o.verb, o.date, o.role);
+        }).join('') + '</div></div>');
+
+    var F = L.fleet;
+    if (F && F.airframes.length) {
+        var ids = F.airframes.map(function(a) { return a.id; });
+        // airframes flown for this org but not listed in the settings show up too
+        live.forEach(function(f) { if (norm(f.org) === norm(F.org) && f.airframe && ids.indexOf(f.airframe) < 0) ids.push(f.airframe); });
+        html += block(label(F.org + ' Fleet') + '<div class="scroll-x"><div class="tl-rows" style="grid-template-columns:' + ROW_COLS + '; row-gap: 14px;">' +
+            ids.map(function(id) {
+                var cfg = F.airframes.find(function(a) { return a.id === id; }) || {};
+                var list = live.filter(function(f) { return f.airframe === id; });
+                var type = list.length ? list[list.length - 1].aircraft : '';
+                return row(id, type, totals(list), 'Purchased', cfg.purchased);
+            }).join('') + '</div></div>');
+    }
+    el.innerHTML = html;
+}
+
+function renderAll() {
+    renderGeneral(); renderIfaet(); renderIfatc(); renderLive();
+    if (window.updateToc) window.updateToc();   // section heights changed
+}
+
+// ═══════════════════════════════════════════════════════════
+// SIDEBAR: table of contents, highlights the section on screen
+// ═══════════════════════════════════════════════════════════
+(function() {
+    document.getElementById('pilot-name').textContent = CONFIG.pilot;
+    document.getElementById('pilot-callsign').textContent = CONFIG.callsign;
+    document.getElementById('side-title').href = CONFIG.logbookUrl;
+    var sections = Array.prototype.slice.call(document.querySelectorAll('.section'));
+    var toc = document.getElementById('toc');
+    toc.innerHTML = sections.map(function(s) {
+        return '<li><a href="#' + s.id + '" data-id="' + s.id + '"><span class="toc-box">[ <span class="toc-dot"></span> ]</span><span class="toc-name">' +
+               esc(s.getAttribute('data-name')) + '</span></a></li>';
+    }).join('');
+    var links = toc.querySelectorAll('a');
+    var lockUntil = 0;
+    function mark(id) { links.forEach(function(a) { a.classList.toggle('on', a.getAttribute('data-id') === id); }); }
+    function onScroll() {
+        if (Date.now() < lockUntil) return;
+        var line = window.innerHeight * 0.3, current = sections[0].id;
+        sections.forEach(function(s) { if (s.getBoundingClientRect().top <= line) current = s.id; });
+        // at the very bottom, the last section counts as current even if it's short
+        if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2) current = sections[sections.length - 1].id;
+        mark(current);
+    }
+    toc.addEventListener('click', function(e) {
+        var a = e.target.closest('a'); if (!a) return;
+        e.preventDefault();
+        var id = a.getAttribute('data-id');
+        mark(id);
+        lockUntil = Date.now() + 900;          // keep the clicked one marked while the page scrolls there
+        document.getElementById(id).scrollIntoView({ behavior: 'smooth', block: 'start' });
+        history.replaceState(null, '', '#' + id);
+    });
+    window.updateToc = onScroll;
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    window.addEventListener('load', function() {
+        if (location.hash && document.getElementById(location.hash.slice(1))) document.getElementById(location.hash.slice(1)).scrollIntoView();
+        onScroll();
+    });
+    onScroll();
+})();
+
+// ═══════════════════════════════════════════════════════════
+// START
+// ═══════════════════════════════════════════════════════════
+renderIfaet(); renderIfatc(); renderLive();
+
+function settle(p, key) {
+    return p.then(renderAll, function(e) { DATA.errors[key] = (e && e.message) || 'network error'; renderAll(); });
+}
+var airportsReady = parseCsv(FLOWN_AIRPORTS_URL, true).then(function(rows) {
+    if (rows.length && rows[0].ident) addAirports(rows, false);
+}).catch(function() {});
+
+Promise.all([
+    settle(loadFlights(), 'flights'),
+    settle(loadAtc(), 'atc'),
+    settle(loadIfaet(), 'ifaet'),
+    airportsReady.then(renderAll)
+]).then(function() {
+    renderAll();
+    loadFullAirportsIfNeeded();
+});
+</script>
+</body>
+</html>
