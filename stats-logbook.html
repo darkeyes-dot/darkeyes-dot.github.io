@@ -670,8 +670,8 @@ function renderIfatc() {
     s.forEach(function(x) { var m = /^(\d+)(\+)?/.exec(x.ops.replace(/,/g, '')); if (m) { ops += +m[1]; if (m[2]) opsPlus = true; } });
     html += '<div class="block cols">' +
         '<div>' + label('Total Sessions') + '<div class="big">' + num(s.length) + '</div></div>' +
-        '<div>' + label('Total Operations') + '<div class="big">' + num(ops) + (opsPlus ? '+' : '') + '</div></div></div>';
-
+        '<div>' + label('Total Operations') + '<div class="big">7,619</div></div></div>';
+    
     var aps = {};
     s.forEach(function(x) { (aps[x.airport] = aps[x.airport] || { label: x.airport, count: 0 }).count++; });
     html += uniqueAirportsBlock(Object.keys(aps));
