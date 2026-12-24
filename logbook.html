@@ -4398,7 +4398,9 @@ function getIcaoCode(name) {
     if (n.includes('a319')) return 'A319';
     if (n.includes('a320')) return 'A320';
     if (n.includes('a321')) return 'A321';
+    if (n.includes('a330-200')) return 'A333';
     if (n.includes('a330-300')) return 'A333';
+    if (n.includes('a330-800')) return 'A338';
     if (n.includes('a330-900')) return 'A339';
     if (n.includes('a330')) return 'A330';
     if (n.includes('a340')) return 'A346';
@@ -4412,7 +4414,9 @@ function getIcaoCode(name) {
     if (n.includes('747-400')) return 'B744';
     if (n.includes('747-8')) return 'B748';
     if (n.includes('747-SCA')) return 'B74SCA';
-    if (n.includes('757')) return 'B752';
+    if (n.includes('757-200F')) return 'B752(F)';
+    if (n.includes('757-200')) return 'B752';
+    if (n.includes('757-300')) return 'B753';
     if (n.includes('767')) return 'B763';
     if (n.includes('777-200')) return 'B772';
     if (n.includes('777-300')) return 'B77W';
@@ -4442,6 +4446,7 @@ function getIcaoCode(name) {
     if (n.includes('f-22')) return 'F22';
     if (n.includes('a-10')) return 'A10';
     if (n.includes('spitfire')) return 'SPIT';
+    if (n.includes('texan')) return 'TEX2';
     var fallback = formatAircraft(name).replace(/\s/g, '');
     return fallback.length > 4 ? fallback.substring(0, 4).toUpperCase() : fallback.toUpperCase();
 }
