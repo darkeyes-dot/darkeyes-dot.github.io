@@ -1,7 +1,6 @@
-# Logbook website: owner's guide
+# Logbook website
 
-*Written November 2026. Keep this file in the repo so it's always next to the site.*
-
+*Written November 2026.
 The flight log map is **one file, `logbook.html`**. It reads your Google Sheet and draws every flight on a map. It is published twice, from two GitHub repos:
 
 | Site | Repo |
