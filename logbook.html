@@ -2817,6 +2817,7 @@ function getAircraftDetails(rawName) {
     else if (n.includes('embraer'))     mfr='Embraer';
     else if (n.includes('bombardier'))  mfr='Bombardier';
     else if (n.includes('cessna'))      mfr='Cessna';
+    else if (n.includes('beechcraft'))  mfr='Beechcraft';
     else if (n.includes('mcdonnell douglas'))      mfr='McDonnell Douglas';
     if (mfr==='Airbus') {
         if      (n.match(/a318|a319|a320|a321/)) family='A320 Family';
@@ -2842,7 +2843,7 @@ function getAircraftDetails(rawName) {
 function formatAircraft(name) {
     if (!name) return 'Unknown';
     var mfrs=['Boeing','Airbus','Bombardier','Embraer','Cessna','SCOATA Daher',
-              'Lockheed Martin','Piper','Cub Crafters','Supermarine','McDonnell Douglas'];
+              'Lockheed Martin','Piper','Cub Crafters','Supermarine','McDonnell Douglas','Beechcraft'];
     var s=name;
     mfrs.forEach(function(m){ s=s.replace(new RegExp('^'+m+'\\s+','i'),''); });
     if (s.toLowerCase()==='spitfire spitfire') return 'Spitfire';
@@ -4395,6 +4396,7 @@ function getIcaoCode(name) {
     if (!name) return 'UNKN';
     var n = name.toLowerCase();
     if (n.includes('a318')) return 'A318';
+    if (/a319[\s-]*neo/.test(n)) return 'A19N';
     if (n.includes('a319')) return 'A319';
     if (n.includes('a320')) return 'A320';
     if (n.includes('a321')) return 'A321';
@@ -4413,8 +4415,8 @@ function getIcaoCode(name) {
     if (n.includes('737-900')) return 'B739';
     if (n.includes('747-400')) return 'B744';
     if (n.includes('747-8')) return 'B748';
-    if (n.includes('747-SCA')) return 'B74SCA';
-    if (n.includes('757-200F')) return 'B752(F)';
+    if (n.includes('747-sca')) return 'B74SCA';
+    if (n.includes('757-200f')) return 'B752(F)';
     if (n.includes('757-200')) return 'B752';
     if (n.includes('757-300')) return 'B753';
     if (n.includes('767')) return 'B763';

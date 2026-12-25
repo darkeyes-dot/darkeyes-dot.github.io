@@ -2,6 +2,9 @@
 """
 fleet_images.py: downloads Infinite Flight's livery pictures for every aircraft + livery in your logbook.
 
+Pictures come from infiniteflight.com/fleet first. Anything not there is looked up on Jan Polet's
+database, janpolet.nl/infinite-flight-aircraft-liveries (often has new aircraft sooner).
+
 Run it from the top folder of your website repo (the folder that contains logbook.html):
 
     python3 fleet_images.py                     download what's missing into images/fleet/
@@ -16,14 +19,17 @@ e.g. "787-9" + "British Airways"  ->  images/fleet/787-9/british-airways.webp.
 logbook.html shows that picture under RMK; if there isn't one, it shows nothing.
 
 Anything it couldn't match is listed at the end (and in fleet_report.txt). To fix one, add it to
-AIRCRAFT_PAGES or LIVERY_NAMES below and run the script again.
+AIRCRAFT_PAGES, JAN_TYPES or LIVERY_NAMES below and run the script again.
 Only needs Python 3. Nothing to install.
 """
 
-import argparse, csv, difflib, html.parser, io, os, re, shutil, ssl, subprocess, sys, tempfile, time, unicodedata, urllib.error, urllib.parse, urllib.request
+import argparse, csv, difflib, html.parser, io, json, os, re, shutil, ssl, subprocess, sys, tempfile, time, unicodedata, urllib.error, urllib.parse, urllib.request
 
 LOGBOOK_CSV = ('https://docs.google.com/spreadsheets/d/e/2PACX-1vRlxVfQ2tN8yza3eILYJ-KO9A3h5w_IygXl0fgKAmLNWyovhQkGbfO_u15d3NDf6pOaPn8guj1qVIoF/pub?gid=1016795298&single=true&output=csv')
 FLEET = 'https://infiniteflight.com/fleet'
+# The data behind janpolet.nl/infinite-flight-aircraft-liveries
+JAN_DATA = 'https://www.janpolet.nl/wp-content/uploads/if-liveries-public/'
+JAN_API = 'https://www.janpolet.nl/wp-json/if-liveries/v1/collection'   # backup
 
 # Aircraft -> the Infinite Flight fleet page, when they don't match on their own
 # (the page is the last part of the address, e.g. infiniteflight.com/fleet/challenger-350).
@@ -37,6 +43,21 @@ AIRCRAFT_PAGES = {
     'Piper PA28' : 'pa-28-archer',
     'Supermarine Spitfire' :  'spitfire-mk-viii',
     'Boeing VC-25' : '747-200',
+    'f18' : 'f-a-18e-super-hornet',
+}
+
+# Your aircraft type -> Jan Polet's type name, when they don't match on their own.
+JAN_TYPES = {
+    'CL350' : 'Challenger 350',
+    'A319' : 'A319-100',
+    '747-8i' : '747-8',
+    'c172' : '172 Skyhawk',
+    'c208' : '208 Caravan',
+    'F/A-18' : 'F/A-18E Super Hornet',
+    'f18' : 'F/A-18E Super Hornet',
+    'PA28' : 'PA-28-181 Archer II',
+    'VC-25' : '747-200',
+    'Texan II' : 'T-6 Texan II',
 }
 
 # Your sheet's livery name -> the caption Infinite Flight uses, when they differ.
@@ -247,11 +268,62 @@ def page_candidates(mfr, typ):
     return list(dict.fromkeys(x for x in c if x))
 
 
+# ── Reading Jan Polet's database ──
+def compact(text):
+    return slug(text).replace('-', '')
+
+
+_jan_rows = None
+
+def jan_rows():
+    """Every livery in Jan Polet's database (read once per run; [] if it can't be reached)."""
+    global _jan_rows
+    if _jan_rows is None:
+        try:
+            try:
+                manifest = json.loads(get(JAN_DATA + 'manifest.json'))
+                data = json.loads(get(JAN_DATA + manifest['collection']))
+            except Exception:
+                data = json.loads(get(JAN_API))
+            _jan_rows = data['rows']
+        except Exception as e:
+            print('  ! could not read janpolet.nl: %s' % e)
+            _jan_rows = []
+    return _jan_rows
+
+
+def jan_liveries(mfr, typ):
+    """[(livery name, image url)] for one aircraft, named like Infinite Flight: "Operator - Livery"."""
+    rows = jan_rows()
+    types = sorted({r['Type'] for r in rows})
+    want = compact(lookup(JAN_TYPES, typ, mfr + ' ' + typ) or typ)
+    match = [t for t in types if compact(t) == want]
+    if not match and want:   # e.g. 787-9 -> "787-9 Dreamliner", only if one type starts that way
+        match = [t for t in types if compact(t).startswith(want)]
+    if len(match) != 1:
+        return []
+    found = []
+    for r in rows:
+        if r['Type'] != match[0] or not r.get('Image'):
+            continue
+        name = ' - '.join(x.strip() for x in (r.get('Operator'), r.get('Livery')) if x and x.strip())
+        found.append((name, urllib.parse.quote(r['Image'].strip(), safe=':/?&=%')))
+    return found
+
+
+def fetch_picture(url):
+    data = get(url, binary=True)
+    if data[:4] != b'RIFF' or data[8:12] != b'WEBP':
+        raise ValueError('the server did not send a .webp picture')
+    return data
+
+
 def download_all_for_aircraft(query, out_dir, dry_run, known):
     """Download every livery available on Infinite Flight for a single queried aircraft."""
     q_compact = re.sub(r'[^a-z0-9]+', '', query.lower())
     cands = []
     folder_name = slug(query)
+    jan_mfr, jan_typ = '', query
 
     # 1. Check AIRCRAFT_PAGES (exact or compact match so 'f18' matches 'Boeing F/A-18')
     alias = lookup(AIRCRAFT_PAGES, query)
@@ -264,6 +336,8 @@ def download_all_for_aircraft(query, out_dir, dry_run, known):
     # 2. Check logbook aircraft types if available so the output folder matches your logbook
     try:
         rows = list(csv.reader(io.StringIO(get(LOGBOOK_CSV))))[2:]
+        # an exact type match wins (so 757-200 doesn't pick up 757-200F)
+        rows.sort(key=lambda r: len(r) < 4 or q_compact not in (compact(r[3]), compact(r[2] + r[3])))
         for r in rows:
             if len(r) < 4:
                 continue
@@ -274,6 +348,7 @@ def download_all_for_aircraft(query, out_dir, dry_run, known):
             typ_compact = re.sub(r'[^a-z0-9]+', '', typ.lower())
             if q_compact and (q_compact == typ_compact or q_compact == full_compact or q_compact in full_compact):
                 folder_name = slug(typ)
+                jan_mfr, jan_typ = mfr, typ
                 cands.extend(page_candidates(mfr, typ))
                 break
     except Exception:
@@ -299,24 +374,19 @@ def download_all_for_aircraft(query, out_dir, dry_run, known):
         except Exception as e:
             print('  ! %s: %s' % (c, e))
 
-    if page is None:
-        print('Could not find an Infinite Flight fleet page matching "%s".' % query)
-        print('Try passing the exact page slug from infiniteflight.com/fleet/<slug> (e.g. f-a-18e-super-hornet).')
-        sys.exit(1)
-
-    on_page = liveries_on_page(page)
-    if not on_page:
-        dbg = 'fleet_debug_%s.html' % page_slug
-        with open(dbg, 'w', encoding='utf-8') as fh:
-            fh.write(page)
-        print('Found /fleet/%s, but could not read any liveries on it (saved %s).' % (page_slug, dbg))
+    on_page = liveries_on_page(page) if page else []
+    have = {norm(n) for n, _ in on_page}
+    extra = [(n, u) for n, u in jan_liveries(jan_mfr, jan_typ) if norm(n) not in have]
+    if not on_page and not extra:
+        print('Could not find any liveries for "%s" on infiniteflight.com/fleet or janpolet.nl.' % query)
+        print('Try the exact page slug from infiniteflight.com/fleet/<slug> (e.g. f-a-18e-super-hornet).')
         sys.exit(1)
 
     folder = os.path.join(out_dir, folder_name)
-    print('%s  ->  /fleet/%s  (%d liveries found, saving to %s/)' % (query, page_slug, len(on_page), folder))
+    print('%s  ->  %d from Infinite Flight, %d more from janpolet.nl (saving to %s/)' % (query, len(on_page), len(extra), folder))
 
     saved = skipped = 0
-    for name, url in on_page:
+    for name, url in on_page + extra:
         dest = os.path.join(folder, slug(name) + '.webp')
         if os.path.exists(dest):
             skipped += 1
@@ -326,7 +396,7 @@ def download_all_for_aircraft(query, out_dir, dry_run, known):
             saved += 1
             continue
         try:
-            data = get(url, binary=True)
+            data = fetch_picture(url)
             os.makedirs(folder, exist_ok=True)
             with open(dest, 'wb') as fh:
                 fh.write(data)
@@ -389,48 +459,50 @@ def main():
                 continue
             except Exception as e:
                 print('  ! %s: %s' % (c, e))
-        if page is None:
-            missing_aircraft.append('%s %s  (%d liveries)' % (mfr, typ, len(todo)))
-            continue
-
-        on_page = liveries_on_page(page)
-        if not on_page:
+        on_page = liveries_on_page(page) if page else []
+        jan = jan_liveries(mfr, typ)
+        if page and not on_page:
             dbg = 'fleet_debug_%s.html' % page_slug
             with open(dbg, 'w', encoding='utf-8') as fh:
                 fh.write(page)
             debug.append(dbg)
-            missing_aircraft.append('%s %s  (page /fleet/%s had no liveries I could read, saved %s)' % (mfr, typ, page_slug, dbg))
+        if not on_page and not jan:
+            missing_aircraft.append('%s %s  (%d liveries)' % (mfr, typ, len(todo)))
             continue
-        by_name = {norm(n): u for n, u in on_page}
-        print('%s %s  ->  /fleet/%s  (%d liveries on their site)' % (mfr, typ, page_slug, len(on_page)))
+        sources = [('Infinite Flight', {norm(n): u for n, u in on_page}),
+                   ('janpolet.nl', {norm(n): u for n, u in jan})]
+        names = {norm(n): n for n, _ in jan + on_page}
+        print('%s %s  (%d liveries on Infinite Flight, %d on janpolet.nl)' % (mfr, typ, len(on_page), len(jan)))
 
         for liv in todo:
             want = lookup(LIVERY_NAMES, '%s | %s' % (typ, liv), '%s %s | %s' % (mfr, typ, liv)) or liv
-            url = by_name.get(norm(want))
+            # if the table only falls back to 'Generic', look for the real livery first
+            tries = [liv, want] if want == 'Generic' else [want, liv]
+            url, source = next(((by_name[norm(t)], label) for t in tries for label, by_name in sources
+                                if norm(t) in by_name), (None, None))
             if not url:
-                close = difflib.get_close_matches(norm(want), list(by_name), n=3, cutoff=0.72)
-                names = {norm(n): n for n, _ in on_page}
+                close = difflib.get_close_matches(norm(want), list(names), n=3, cutoff=0.72)
                 hint = ('  maybe: ' + ' / '.join('"%s"' % names[c] for c in close)) if close else ''
                 missing_liveries.append('%s %s | %s%s' % (mfr, typ, liv, hint))
                 continue
             dest = os.path.join(folder, slug(liv) + '.webp')
             if args.dry_run:
-                print('   would save  %s' % dest)
+                print('   would save  %s  (%s)' % (dest, source))
                 saved += 1
                 continue
             try:
-                data = get(url, binary=True)
+                data = fetch_picture(url)
                 os.makedirs(folder, exist_ok=True)
                 with open(dest, 'wb') as fh:
                     fh.write(data)
                 saved += 1
-                print('   saved  %s  (%.1f KB)' % (dest, len(data) / 1024))
+                print('   saved  %s  (%.1f KB, %s)' % (dest, len(data) / 1024, source))
             except Exception as e:
                 missing_liveries.append('%s %s | %s  (download failed: %s)' % (mfr, typ, liv, e))
 
     lines = ['', '%s %d new picture(s), %d already there.' % ('Would save' if args.dry_run else 'Saved', saved, skipped)]
     if missing_aircraft:
-        lines += ['', 'Aircraft not found on infiniteflight.com/fleet (add to AIRCRAFT_PAGES if it is there under another name):']
+        lines += ['', 'Aircraft not found on either site (add to AIRCRAFT_PAGES or JAN_TYPES if it is there under another name):']
         lines += ['  - ' + x for x in missing_aircraft]
     if missing_liveries:
         lines += ['', 'Liveries not found (retired, or named differently; copy the line into LIVERY_NAMES as  \'aircraft | your name\': \'their name\'):']
