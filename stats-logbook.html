@@ -65,7 +65,7 @@
         .toc-box { display: inline-flex; align-items: center; font-family: var(--sans); font-size: 12px; width: 31px; flex: none; }
         .toc-dot { display: inline-flex; align-items: center; justify-content: center; width: 15px; height: 12px; }
         /* the dot fills the brackets, as in [●] */
-        .toc a.on .toc-dot::before { content: ''; width: 9px; height: 9px; border-radius: 50%; background: currentColor; position: relative; top: 1px; }
+        .toc a.on .toc-dot::before { content: ''; width: 9px; height: 9px; border-radius: 50%; background: currentColor; position: relative; top: 1.5px; }
 
         /* ── CONTENT ── */
         /* centred on the page; slides right of the sidebar when the window is too narrow to centre it */
@@ -96,6 +96,7 @@
         .mono.after { margin-top: 1px; }
         .cols { display: grid; grid-template-columns: 390px 1fr; column-gap: 20px; }
         .cols.wide-right { grid-template-columns: 330px 1fr; }
+        .cols.half { grid-template-columns: 1fr 1fr; column-gap: 40px; }
         .pending { color: var(--faint); }
 
         /* ── TOP-5 LISTS: ‹ › paging arrows sit left of the rank numbers ── */
@@ -144,7 +145,7 @@
         .sk-rk { width: 10px; height: 9px; opacity: 0.6; }
         .sk-nm { height: 28px; }
         .sk-ct { width: 44px; height: 18px; opacity: 0.8; }
-        .error { font: 400 12px/1.2 var(--mono); color: rgb(248, 81, 73); }
+        .error { font: 400 12px/1.5 var(--mono); color: rgb(248, 81, 73); }
 
         @media (max-width: 960px) {
             .page { display: block; padding: 0 18px 100px; }
@@ -158,7 +159,7 @@
             .side-title { margin: 0; }
             .toc { display: flex; flex-wrap: wrap; gap: 4px 12px; padding: 0; }
             .section { padding-right: 16px; margin-bottom: 100px; scroll-margin-top: 90px; }
-            .cols, .cols.wide-right { grid-template-columns: 1fr; row-gap: 50px; }
+            .cols, .cols.wide-right, .cols.half { grid-template-columns: 1fr; row-gap: 50px; }
             .ap-grid { grid-template-columns: 1fr; }
             .big { font-size: 26px; }
             .nm, .names { font-size: 24px; }
@@ -536,7 +537,7 @@ function renderGeneral() {
     if (!DATA.flights) {
         el.innerHTML = SK.block(true) + SK.block(true) + SK.cols() + SK.block() +
             '<div class="block cols"><div>' + SK.label() + SK.list(5, [90]) + '</div><div>' + SK.label() + '<span class="sk sk-big" style="width:90px"></span></div></div>' +
-            SK.block(false, SK.list(5, [300])) + SK.block(false, SK.list(5, [300])) + SK.block(false, SK.list(5, [230, 70, 200, 150]));
+            '<div class="block cols half"><div>' + SK.label() + SK.list(5, [300]) + '</div><div>' + SK.label() + SK.list(5, [260]) + '</div></div>' + SK.block(false, SK.list(5, [230, 70, 200, 150]));
         return;
     }
     var fl = DATA.flights, G = CONFIG.general, html = '';
@@ -573,8 +574,9 @@ function renderGeneral() {
         (ac[f.aircraft] = ac[f.aircraft] || { label: f.aircraft, count: 0 }).count++;
     });
     var countCols = 'minmax(0, 420px) 60px';
+    var halfCols = 'minmax(0, 1fr) 50px';     // aircraft + liveries share one row
     function nameCount(a) { return '<span class="nm" title="' + esc(a.label) + '">' + esc(a.label) + '</span><span class="ct r">' + num(a.count) + '</span>'; }
-    html += block(label('Most Flown Aircraft') + topList('gen-aircraft', rank(ac), countCols, nameCount));
+    var aircraftHtml = label('Most Flown Aircraft') + topList('gen-aircraft', rank(ac), halfCols, nameCount);
 
     var lv = {};
     fl.forEach(function(f) {
@@ -582,7 +584,8 @@ function renderGeneral() {
         var k = f.livery.toLowerCase();
         (lv[k] = lv[k] || { label: f.livery, count: 0 }).count++;
     });
-    html += block(label('Most Flown Liveries') + topList('gen-liveries', rank(lv), countCols, nameCount));
+    html += '<div class="block cols half"><div>' + aircraftHtml + '</div><div>' +
+        label('Most Flown Liveries') + topList('gen-liveries', rank(lv), halfCols, nameCount) + '</div></div>';
 
     // Routes: both directions together, only routes flown more than once (pattern work at one airport left out)
     var rt = {};
@@ -592,7 +595,7 @@ function renderGeneral() {
         (rt[k] = rt[k] || { label: p[0] + ' ' + DASH + ' ' + p[1], count: 0 }).count++;
     });
     var routes = rank(rt).filter(function(r) { return r.count > 1; });
-    html += block(label('Most Flown Routes', '(both directions)') + topList('gen-routes', routes, countCols, nameCount, 'No route flown more than once yet'));
+    html += block(label('Most Flown Routes', 'both directions') + topList('gen-routes', routes, countCols, nameCount, 'No route flown more than once yet'));
 
     var longest = fl.filter(function(f) { return f.mins; }).sort(function(a, b) { return b.mins - a.mins || a.no - b.no; });
     html += block(label('Longest Flights') + '<div class="scroll-x">' + topList('gen-longest', longest, 'minmax(250px, auto) 110px 250px auto', function(f) {
@@ -663,7 +666,7 @@ function renderIfatc() {
     html += block(label('Active') + lines.join('') + '<div class="mono after">' + esc(fmtYMD(tot)) + ' in total</div>');
 
     if (DATA.errors.atc) { el.innerHTML = html + '<div class="error">Couldn’t load the ATC logbook: ' + esc(DATA.errors.atc) + '</div>'; return; }
-    if (!DATA.atc) { el.innerHTML = html + SK.cols() + SK.block() + '<div class="block cols wide-right"><div>' + SK.label() + SK.list(5, [90]) + '</div><div>' + SK.label() + SK.list(5, [90, 60, 70]) + '</div></div>'; return; }
+    if (!DATA.atc) { el.innerHTML = html + SK.cols() + SK.cols() + SK.block() + '<div class="block cols wide-right"><div>' + SK.label() + SK.list(5, [90]) + '</div><div>' + SK.label() + SK.list(5, [90, 60, 70]) + '</div></div>'; return; }
     var s = DATA.atc;
 
     var ops = 0, opsPlus = false;
@@ -671,7 +674,14 @@ function renderIfatc() {
     html += '<div class="block cols">' +
         '<div>' + label('Total Sessions') + '<div class="big">' + num(s.length) + '</div></div>' +
         '<div>' + label('Total Operations') + '<div class="big">7,619</div></div></div>';
-    
+
+    // Session time: sessions with a duration only
+    var timedS = s.filter(function(x) { return x.mins; });
+    var sessMins = timedS.reduce(function(t, x) { return t + x.mins; }, 0);
+    html += '<div class="block cols">' +
+        '<div>' + label('Total Session Time') + '<div class="big">' + num(Math.floor(sessMins / 60)) + 'h ' + (sessMins % 60) + 'm</div></div>' +
+        '<div>' + label('Average Session Time') + '<div class="big">' + (timedS.length ? fmtHM(Math.round(sessMins / timedS.length)) : DASH) + '</div></div></div>';
+
     var aps = {};
     s.forEach(function(x) { (aps[x.airport] = aps[x.airport] || { label: x.airport, count: 0 }).count++; });
     html += uniqueAirportsBlock(Object.keys(aps));
@@ -718,8 +728,8 @@ function renderLive() {
     var live = DATA.flights.filter(function(f) { return f.org || f.airframe; });
     var liveMins = live.reduce(function(t, f) { return t + (f.mins || 0); }, 0);
     html += '<div class="block cols">' +
-        '<div>' + label('Logged Flights') + '<div class="big">' + num(live.length) + '</div></div>' +
-        '<div>' + label('Logged Flight Hours') + '<div class="big">' + num(Math.floor(liveMins / 60)) + '</div></div></div>';
+        '<div>' + label('Logged Live Flights') + '<div class="big">' + num(live.length) + '</div></div>' +
+        '<div>' + label('Logged Live Flight Hours') + '<div class="big">' + num(Math.floor(liveMins / 60)) + '</div></div></div>';
 
     function totals(list) { return { n: list.length, mins: list.reduce(function(t, f) { return t + (f.mins || 0); }, 0) }; }
     var ROW_COLS = 'minmax(230px, 270px) 120px 70px auto 1fr';
