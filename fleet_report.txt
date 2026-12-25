@@ -1,4 +1,4 @@
-Saved 13 new picture(s), 447 already there.
+Saved 1 new picture(s), 460 already there.
 
 Aircraft not found on either site (add to AIRCRAFT_PAGES or JAN_TYPES if it is there under another name):
   - Boeing 747-SCA  (1 liveries)
@@ -7,6 +7,3 @@ Aircraft not found on either site (add to AIRCRAFT_PAGES or JAN_TYPES if it is t
   - Embraer E170  (1 liveries)
   - Embraer E195  (2 liveries)
   - Unknown Unknown  (2 liveries)
-
-Liveries not found (retired, or named differently; copy the line into LIVERY_NAMES as  'aircraft | your name': 'their name'):
-  - Beechcraft T-6 Texan II | Beechcraft  (download failed: <urlopen error _ssl.c:983: The handshake operation timed out>)
