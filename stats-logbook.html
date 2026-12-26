@@ -62,10 +62,13 @@
         a.side-title:hover { text-decoration: underline; text-underline-offset: 3px; }
         .toc { list-style: none; margin: 0; padding: 0 0 0 25px; }
         .toc a { display: flex; align-items: center; color: var(--ink); text-decoration: none; line-height: 17px; }
-        .toc-box { display: inline-flex; align-items: center; font-family: var(--sans); font-size: 12px; width: 31px; flex: none; }
-        .toc-dot { display: inline-flex; align-items: center; justify-content: center; width: 15px; height: 12px; }
-        /* the dot fills the brackets, as in [●] */
-        .toc a.on .toc-dot::before { content: ''; width: 9px; height: 9px; border-radius: 50%; background: currentColor; position: relative; top: 1.5px; }
+        /* [●] — brackets drawn as boxes (not text), so the dot stays centred in every browser and font */
+        .toc-box { display: inline-flex; align-items: center; width: 31px; flex: none; }
+        .toc-br { width: 4px; height: 13px; border: 1.2px solid currentColor; }
+        .toc-br.l { border-right: none; }
+        .toc-br.r { border-left: none; }
+        .toc-dot { display: inline-flex; align-items: center; justify-content: center; width: 15px; height: 13px; }
+        .toc a.on .toc-dot::before { content: ''; width: 9px; height: 9px; border-radius: 50%; background: currentColor; }
 
         /* ── CONTENT ── */
         /* centred on the page; slides right of the sidebar when the window is too narrow to centre it */
@@ -574,7 +577,7 @@ function renderGeneral() {
         (ac[f.aircraft] = ac[f.aircraft] || { label: f.aircraft, count: 0 }).count++;
     });
     var countCols = 'minmax(0, 420px) 60px';
-    var halfCols = 'minmax(0, 1fr) 50px';     // aircraft + liveries share one row
+    var halfCols = 'minmax(0, max-content) 64px';     // aircraft + liveries share one row; counts sit just after the longest name
     function nameCount(a) { return '<span class="nm" title="' + esc(a.label) + '">' + esc(a.label) + '</span><span class="ct r">' + num(a.count) + '</span>'; }
     var aircraftHtml = label('Most Flown Aircraft') + topList('gen-aircraft', rank(ac), halfCols, nameCount);
 
@@ -778,7 +781,7 @@ function renderAll() {
     var sections = Array.prototype.slice.call(document.querySelectorAll('.section'));
     var toc = document.getElementById('toc');
     toc.innerHTML = sections.map(function(s) {
-        return '<li><a href="#' + s.id + '" data-id="' + s.id + '"><span class="toc-box">[<span class="toc-dot"></span>]</span><span class="toc-name">' +
+        return '<li><a href="#' + s.id + '" data-id="' + s.id + '"><span class="toc-box"><span class="toc-br l"></span><span class="toc-dot"></span><span class="toc-br r"></span></span><span class="toc-name">' +
                esc(s.getAttribute('data-name')) + '</span></a></li>';
     }).join('');
     var links = toc.querySelectorAll('a');
