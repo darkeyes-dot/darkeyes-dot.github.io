@@ -501,7 +501,7 @@ function countriesOf(codes) {
 }
 function uniqueAirportsBlock(codes, title) {
     var n = countriesOf(codes);
-    var tail = !airportsLoaded() ? '' : ' <span class="unit">across ' + num(n) + (n === 1 ? ' country' : ' different countries') + '</span>';
+    var tail = !airportsLoaded() ? '' : ' <span class="unit">across <strong>' + num(n) + '</strong>' + (n === 1 ? ' country' : ' different countries') + '</span>';
     return block(label(title || 'Unique Airports') + '<div class="big">' + num(codes.length) + tail + '</div>');
 }
 function airportName(c) { var a = DATA.airports[c]; return a ? a.name : ''; }
@@ -682,7 +682,7 @@ function renderIfatc() {
     var timedS = s.filter(function(x) { return x.mins; });
     var sessMins = timedS.reduce(function(t, x) { return t + x.mins; }, 0);
     html += '<div class="block cols">' +
-        '<div>' + label('Total Session Time') + '<div class="big">' + num(Math.floor(sessMins / 60)) + 'h ' + (sessMins % 60) + 'm</div></div>' +
+        '<div>' + label('Total Control Time') + '<div class="big">' + num(Math.floor(sessMins / 60)) + 'h ' + (sessMins % 60) + 'm</div></div>' +
         '<div>' + label('Average Session Time') + '<div class="big">' + (timedS.length ? fmtHM(Math.round(sessMins / timedS.length)) : DASH) + '</div></div></div>';
 
     var aps = {};
