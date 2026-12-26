@@ -144,7 +144,11 @@ LIVERY_NAMES = {
     'Embraer E175 | Air Canada' : 'Air Canada Express',
     'Boeing F/A-18 | Maverick' : 'US Navy - Maverick',
     'Boeing F/A-18 | Unknown' : 'Generic Aggressor',
-    'Supermarine Spitfire | Spitfire' : 'Royal Australian Air Force'
+    'Supermarine Spitfire | Spitfire' : 'Royal Australian Air Force',
+    'A319neo | ACJ 1' : 'ACJ - Livery 1',
+    'A319neo | ACJ 2' : 'ACJ - Livery 2',
+    'A319neo | ACJ 3' : 'ACJ - Livery 3',
+    'A319neo | ACJ 4' : 'ACJ - Livery 4',
 }
 
 USER_AGENT = 'Mozilla/5.0 (logbook fleet image sync)'
