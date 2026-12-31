@@ -4406,7 +4406,8 @@ function getIcaoCode(name) {
     if (n.includes('a330-900')) return 'A339';
     if (n.includes('a330')) return 'A330';
     if (n.includes('a340')) return 'A346';
-    if (n.includes('a350')) return 'A359';
+    if (n.includes('a350-900')) return 'A359';
+    if (n.includes('a350-1000')) return 'A35K';
     if (n.includes('a380')) return 'A388';
     if (n.includes('a220')) return 'BCS3';
     if (n.includes('737-700')) return 'B737';
