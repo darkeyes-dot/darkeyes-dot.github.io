@@ -39,6 +39,7 @@
             --exc-txt: rgb(255, 120, 112);
             --bot: rgb(179, 136, 255);             /* Olivia, the ATC bot */
             --away: #00b4ff;                       /* pilot away, or app in background */
+            --field: rgb(123, 135, 148);           /* airports on the map, as in the logbook */
             --wpt-next: rgb(236, 64, 232);
             --wpt-proc: rgb(118, 208, 124);
             --font-name: 'B612', Helvetica, sans-serif;
@@ -62,6 +63,7 @@
             --exc-txt: rgb(180, 40, 35);
             --bot: rgb(108, 52, 200);
             --away: rgb(0, 122, 184);
+            --field: rgb(140, 154, 170);
             --wpt-next: rgb(178, 0, 172);
             --wpt-proc: rgb(0, 112, 40);
             color-scheme: light;
@@ -83,6 +85,7 @@
         /* ── SIGN-IN ── */
         #gate { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 20px; text-align: center; }
         #gate button { font-size: 13px; padding: 12px 20px; }
+        #about { margin: 0; color: var(--text-muted); font-size: var(--fs-small); line-height: 1.5; text-wrap: balance; }
         #gate-msg { max-width: 420px; margin: 0; color: var(--exc-txt); font-size: 12px; line-height: 1.5; }
 
         /* ── LAYOUT ── */
@@ -236,12 +239,14 @@
         .wp.in > :first-child::after { content: ''; position: absolute; left: 3px; top: 12px; width: 5px; border-top: 2px solid var(--wpt-proc); }
 
         /* ── FILTERS ── */
-        #filters { flex: 1; min-height: 0; overflow-y: auto; padding: 10px 10px 4px; scrollbar-width: thin; scrollbar-color: var(--border-main) var(--bg-dark); }
-        /* dot, then the name with its boxes under it */
-        .f { display: grid; grid-template-columns: 10px minmax(0, 1fr); column-gap: 7px; align-items: center; margin-bottom: 11px; }
-        .f > * { grid-column: 2; }
-        .f > label, .f > .lab { margin-bottom: 3px; font: bold 10px var(--font-sans); letter-spacing: 0; }
-        .f > .fdot { grid-column: 1; grid-row: 1; margin: -6px -6px -3px; padding: 6px; background: none; border: 0; line-height: 0; }
+        #filters { flex: 1; min-height: 0; overflow-y: auto; padding: 6px 10px 4px; scrollbar-width: thin; scrollbar-color: var(--border-main) var(--bg-dark); }
+        #filters .sec { margin-bottom: 8px; }
+        /* dot and name, with the boxes under them */
+        .f { display: grid; grid-template-columns: 10px minmax(0, 1fr); column-gap: 6px; align-items: center; margin-bottom: 11px; }
+        .f > * { grid-column: 1 / -1; }
+        .f > .fdot + label, .f > .fdot + .lab { grid-column: 2; }
+        .f > label, .f > .lab { margin-bottom: 4px; font: bold 10px var(--font-sans); letter-spacing: 0; }
+        .f > .fdot { grid-column: 1; grid-row: 1; margin: -6px -6px -2px; padding: 6px; background: none; border: 0; line-height: 0; }
         .fdot svg { width: 10px; height: 10px; display: block; }
         .fdot:disabled { cursor: default; }
         .seg { display: flex; gap: 6px; }
@@ -267,8 +272,8 @@
         .scale span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
         .scale span:first-child { transform: translateX(-5px); }
         .scale span:last-child { transform: translateX(calc(-100% + 5px)); }
-        .hint { color: var(--text-muted); font-size: var(--fs-small); line-height: 1.5; margin: 0 0 9px 17px; }
-        #reset { width: calc(100% - 17px); margin: 0 0 14px 17px; }
+        .hint { color: var(--text-muted); font-size: var(--fs-small); line-height: 1.5; margin: 0 0 9px; }
+        #reset { width: 100%; margin: 0 0 14px; }
         #signout { flex: none; margin: 10px; }
         #filter-status { flex: none; border-top: 1px solid var(--border-main); padding: 10px; color: var(--text-muted); line-height: 1.5; font-size: var(--fs-small); }
         .close { display: none; background: var(--bg-hover); border: 1px solid var(--border-main); padding: 3px 9px; font-weight: bold; }
@@ -349,7 +354,7 @@
             .slide { height: 30px; --thumb: 22px; margin: 4px 11px 0; }
             .scale { margin: 0 11px; font-size: 9px; }
             .f { margin-bottom: 14px; }
-            .f > .fdot { margin: -14px -10px -11px; padding: 14px 10px; }
+            .f > .fdot { margin: -14px -10px -10px; padding: 14px 10px; }
         }
         @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
     </style>
@@ -357,6 +362,7 @@
 <body>
 
 <div id="gate" hidden>
+    <p id="about">Live flight tracker for Infinite Flight pilots. Not affiliated with Infinite Flight.</p>
     <button id="signin" class="btn">Sign in with Infinite Flight</button>
     <p id="gate-msg" role="alert"></p>
 </div>
@@ -390,6 +396,8 @@
     <div id="sidebar" hidden>
         <div class="panel-head"><div class="who">FILTERS</div><button class="close" id="close-right" aria-label="Close filters">X</button></div>
         <div id="filters">
+            <button class="sec" aria-expanded="true" aria-controls="in-filters">Filters<i></i></button>
+            <div id="in-filters">
             <div class="f"><label for="f-type">Aircraft</label><input id="f-type" type="text" placeholder="Search..." list="dl-type" autocomplete="off" spellcheck="false"></div>
             <div class="f"><label for="f-livery">Airline / Livery</label><input id="f-livery" type="text" placeholder="Search..." list="dl-livery" autocomplete="off" spellcheck="false"></div>
             <div class="f"><label for="f-apt">Airport (ICAO)</label>
@@ -399,8 +407,13 @@
             <div class="f" id="f-gs"><span class="lab">Ground Speed (kt)</span></div>
             <p class="hint">Use commas for several values. Put a minus in front to leave something out: <b style="white-space: nowrap">-Boeing</b></p>
             <button id="reset" class="btn">Reset All Filters</button>
+            </div>
+            <button class="sec" aria-expanded="true" aria-controls="in-map">Map Settings<i></i></button>
+            <div id="in-map">
             <div class="f"><span class="lab">Parked</span><div class="seg" id="s-parked" role="group" aria-label="Parked aircraft"></div></div>
-            <div class="f"><span class="lab">Labels</span><div class="seg" id="s-labels" role="group" aria-label="Labels on the map"></div></div>
+            <div class="f"><span class="lab">Aircraft Labels</span><div class="seg" id="s-labels" role="group" aria-label="Aircraft labels"></div></div>
+            <div class="f"><span class="lab">Airports</span><div class="seg" id="s-dots" role="group" aria-label="Airports on the map"></div></div>
+            </div>
             <datalist id="dl-type"></datalist><datalist id="dl-livery"></datalist>
         </div>
         <button id="signout" class="btn">Sign out on this device</button>
@@ -484,7 +497,7 @@ async function kept(name, maxAge) {
 }
 
 // ── Settings remembered on this device (no Infinite Flight data in here) ──
-var prefs = Object.assign({ world: 3, parked: 'auto', labels: true, view: null, left: null, dist: 'leg', ete: 'leg', trail: 'all' }, load('flight-tracker-prefs'));
+var prefs = Object.assign({ world: 3, parked: 'auto', labels: true, dots: true, view: null, left: null, dist: 'leg', ete: 'leg', trail: 'all' }, load('flight-tracker-prefs'));
 delete prefs.atc; delete prefs.section;          // no longer settings
 function savePrefs() { save('flight-tracker-prefs', prefs); }
 
@@ -658,7 +671,7 @@ function canRun(j) {
     if (j.needs === 'flight') return !!sel && sel.kind === 'flight' && sel.track && !(sel.route && isParked(sel.f));      // a parked aircraft's trail doesn't change
     if (j.needs === 'plan') return !!sel && sel.kind === 'flight' && sel.hasPlan;
     if (j.needs === 'place') return !!missingPlace();
-    if (j.needs === 'start') return !fields && searching || !fields && !!sel && sel.kind === 'flight' && !!sel.route && sel.route.length > 1;
+    if (j.needs === 'start') return !fields && (searching || prefs.dots) || !fields && !!sel && sel.kind === 'flight' && !!sel.route && sel.route.length > 1;
     if (j.needs === 'airport') return !!sel && sel.kind === 'airport' && sel.hasAtc;
     return true;
 }
@@ -858,8 +871,18 @@ function makeDots() {
         box.prepend(filterDots[id]);
     });
 }
+// The filters in the order they were last changed: Escape clears the latest first
+var latest = [], lastValue = {};
+function noteFilters() {
+    FILTERS.forEach(function (id) {
+        var r = rangeOf(id), v = !isOn(id) ? '' : r ? r.lo + ' ' + r.hi : $(id).value + (id === 'f-apt' ? ' ' + $('f-dir').value : '');
+        if (v === (lastValue[id] || '')) return;
+        lastValue[id] = v; latest = latest.filter(function (x) { return x !== id; }); if (v) latest.push(id);
+    });
+}
 function refilter() {
     if (!map) return;
+    noteFilters();
     var type = terms('f-type'), livery = terms('f-livery'), apt = terms('f-apt'), dir = $('f-dir').value;
     everyone = flights;
     shown = everyone.filter(function (f) {
@@ -893,7 +916,7 @@ var map = null, tiles, layer, track;
 var lineCanvas = L.canvas({ padding: 0.2 });      // trail and plan
 var TILE = { dark: 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}',
              light: 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}' };
-// The drawings of images/aircraft-icons, all to one scale around the point 960, 960. Unknown aircraft are a twinjet.
+// The drawings of images/aircraft-icons, around the point 960, 960. Unknown aircraft are a twinjet.
 var SHAPES = {
     twinjet: 'M919 586L1002 586L1002 1152L919 1152zM926 1278L919 1152L959 1152L960 1279zM955 1278L956 1151L1002 1152L995 1278zM919 594C918 517 954 499 954 499zM967 499C967 499 1003 517 1002 594zM960 498C968 498 970 502 970 502L997 562L1001 596L920 595L923 571L950 502C950 502 953 498 960 498zM926 1277L961 1276L961 1359L812 1422L814 1373zM994 1277L1107 1373L1109 1422L961 1359L960 1276zM803 791C803 785 807 781 813 781L852 781C858 781 862 785 862 791L862 872C862 878 858 882 852 882L813 882C807 882 803 878 803 872zM933 1014C933 1014 922 988 852 988C810 988 520 1102 520 1102L525 1061L934 782zM1057 832L1057 792C1057 786 1061 782 1067 782L1106 782C1112 782 1116 786 1116 792L1116 872L1394 1062L1399 1103C1399 1103 1109 989 1067 989C997 989 986 1015 986 1015L985 783z',
     twinjetrear: 'M918 604L1001 604L1001 1208L918 1208zM918 620C917 543 953 525 953 525zM966 525C966 525 1002 543 1001 620zM959 524C967 524 969 528 969 528L996 588L1000 622L919 621L922 597L949 528C949 528 952 524 959 524zM944 1306L960 1303L959 1365L861 1397L868 1349zM974 1306L1050 1349L1057 1397L959 1365L958 1303zM927 1217L934 1196L959 1194L959 1315L949 1314zM991 1217L969 1314L959 1315L959 1194L984 1196zM979 1140C979 1134 983 1130 989 1130L1028 1130C1034 1130 1038 1134 1038 1140L1038 1221C1038 1227 1034 1231 1028 1231L989 1231C983 1231 979 1227 979 1221zM919 866L918 1021C918 1021 907 1002 896 1002C867 1000 678 1064 678 1064L681 1019zM1000 866L1238 1019L1241 1064C1241 1064 1052 1000 1023 1002C1012 1002 1001 1021 1001 1021zM881 1140C881 1134 885 1130 891 1130L930 1130C936 1130 940 1134 940 1140L940 1221C940 1227 936 1231 930 1231L891 1231C885 1231 881 1227 881 1221z',
@@ -908,6 +931,7 @@ var SHAPES = {
 var KINDS = [[/747|VC-?25|A340|A380|C-?17\b/i, 'quadjet'], [/Challenger|\bCL-?35|CRJ/i, 'twinjetrear'], [/Q400|Dash.?8/i, 'propjet'], [/C-?130/i, 'quadprop'],
              [/TBM|\bC?-?208|Caravan|Texan|\bT-?6\b/i, 'turboprop'], [/\bC?-?172|PA-?28|Cub\b|SR-?22|Decathlon/i, 'piston'], [/Spitfire|\bP-?38/i, 'warbird'], [/\bF(\/A)?-\d|\bA-?10\b/i, 'fighterjet']];
 var WIDE = 1.35;                   // room for the widest wings
+var SCALE = { turboprop: 0.7, piston: 0.64, warbird: 0.65, quadprop: 0.87 };      // drawn wider than the jets: brought down to sizes that fit beside them
 var kinds = new Map();             // type -> name of its drawing
 function shapeOf(f) {
     var t = typeOf(f);
@@ -921,7 +945,7 @@ var Aircraft = L.Layer.extend({
         this._map = m;
         if (!m.getPane('aircraft')) { m.createPane('aircraft').style.zIndex = 450; m.getPane('aircraft').style.pointerEvents = 'none'; }
         this._c = L.DomUtil.create('canvas', 'leaflet-zoom-animated', m.getPane('aircraft'));
-        this._sprites = {}; this.spots = []; this.atcSpots = [];
+        this._sprites = {}; this.spots = []; this.atcSpots = []; this.fieldSpots = [];
         m.on('moveend resize', this.redraw, this); m.on('zoomanim', this._anim, this); m.on('zoom', this._zoom, this); m.on('move', this._move, this);
         this.redraw();
     },
@@ -944,10 +968,11 @@ var Aircraft = L.Layer.extend({
         if (!this._sprites[key]) {
             var d = window.devicePixelRatio || 1, c = document.createElement('canvas'), g;
             c.width = c.height = Math.ceil(size * WIDE * d); g = c.getContext('2d');
-            g.translate(c.width / 2, c.height / 2); g.scale(size * d / 1100, size * d / 1100); g.translate(-960, -960);
+            var k = SCALE[shape] || 1, q = size * d / 1100 * k;              // lines are divided by k: the same outline around every drawing
+            g.translate(c.width / 2, c.height / 2); g.scale(q, q); g.translate(-960, -960);
             var p = new Path2D(SHAPES[shape]);
-            g.lineWidth = 120; g.lineJoin = 'round'; g.strokeStyle = this._outline; g.stroke(p); g.fillStyle = color; g.fill(p);
-            if (size < 14) { g.lineWidth = 45; g.strokeStyle = color; g.stroke(p); }        // zoomed far out: a little bolder, or they get faint
+            g.lineWidth = 120 / k; g.lineJoin = 'round'; g.strokeStyle = this._outline; g.stroke(p); g.fillStyle = color; g.fill(p);
+            if (size < 14) { g.lineWidth = 45 / k; g.strokeStyle = color; g.stroke(p); }        // zoomed far out: a little bolder, or they get faint
             this._sprites[key] = c;
         }
         return this._sprites[key];
@@ -965,11 +990,11 @@ var Aircraft = L.Layer.extend({
         L.DomUtil.setTransform(c, tl, 1);
         if (!this._col) {
             this._outline = css('--bg-dark');
-            this._col = { flying: css('--text-main'), parked: css('--border-main'), atc: css('--accent-green'), bot: css('--bot'), sel: css('--accent-orange') };
+            this._col = { flying: css('--text-main'), parked: css('--border-main'), atc: css('--accent-green'), bot: css('--bot'), sel: css('--accent-orange'), field: css('--field'), code: css('--text-muted') };
         }
         var col = this._col;
         var s = z < 4 ? 9 : z < 6 ? 12 : z < 9 ? 16 : z < 14 ? 20 : 26, world = 256 * Math.pow(2, z);
-        this.spots = []; this.atcSpots = [];
+        this.spots = []; this.atcSpots = []; this.fieldSpots = [];
         var self = this;
         function points(lat, lng) {          // every copy of the world that is on screen
             var p = m.latLngToLayerPoint([lat, lng]), out = [], x = p.x - tl.x, y = p.y - tl.y;
@@ -995,6 +1020,23 @@ var Aircraft = L.Layer.extend({
             if (!at) return;
             take(at[0], at[1] - LH / 2, w, LH);
             g.lineWidth = 3; g.strokeStyle = self._outline; g.strokeText(text, at[0], at[1]); g.fillStyle = color; g.fillText(text, at[0], at[1]);
+        }
+
+        // Airports: a dot each, larger with more traffic. Far out only the ones with traffic.
+        var codes = [];
+        if (prefs.dots && fields) {
+            g.fillStyle = col.field; g.beginPath();
+            fields.forEach(function (a) {
+                var st = airports.get(a.icao), n = st ? (st.inboundFlightsCount || 0) + (st.outboundFlightsCount || 0) : 0;
+                if (z < 4 && !n) return;
+                var r = (z < 4 ? 1 : z < 7 ? 1.5 : 2) + Math.min(Math.sqrt(n) * 0.25, z < 4 ? 1.5 : 2.5);
+                points(a.latitude, a.longitude).forEach(function (p) {
+                    g.moveTo(p.x + r, p.y); g.arc(p.x, p.y, r, 0, 7);
+                    if (z >= 5) self.fieldSpots.push({ x: p.x - pad.x, y: p.y - pad.y, p: a });
+                    if (prefs.dots === 'labels') codes.push({ x: p.x, y: p.y, r: r, n: n, icao: a.icao });
+                });
+            });
+            g.fill();
         }
 
         var towers = [];
@@ -1030,26 +1072,36 @@ var Aircraft = L.Layer.extend({
             });
         });
 
-        if (prefs.labels) {
-            // Parked aircraft never get a callsign. The opened flight comes first, then ATC, then the fastest aircraft.
-            var named = this.spots.filter(function (s) { return !isParked(s.f); });
-            var many = named.filter(function (p) { return p.x > 0 && p.y > 0 && p.x < size.x && p.y < size.y; }).length > 160;
-            if (!many) named.forEach(function (s) { take(s.x + pad.x - s.n * 0.35, s.y + pad.y - s.n * 0.35, s.n * 0.7, s.n * 0.7); });
-            function name(s) {
-                var x = s.x + pad.x, y = s.y + pad.y, r = s.n * 0.58 + (s.f.flightId === found ? 9 : 2);
-                label(s.f.callsign, function (w) { return [[x + r, y], [x - r - w, y], [x - w / 2, y - r - 5], [x - w / 2, y + r + 5]]; }, s.c, s.sel);
-            }
-            named.filter(function (s) { return s.sel; }).forEach(name);
-            if (z >= 5) towers.forEach(function (w) {
-                label((w.a.icao || 'CENTER') + (z >= 6 && w.a.icao ? ' ' + letters(w.a) : ''), function () { return [[w.p.x + w.r - 2, w.p.y - w.r - 7]]; }, w.tone);
+        var named = this.spots.filter(function (s) { return !isParked(s.f); });
+        var many = named.filter(function (p) { return p.x > 0 && p.y > 0 && p.x < size.x && p.y < size.y; }).length > 160;
+        function keepClear() { named.forEach(function (s) { take(s.x + pad.x - s.n * 0.35, s.y + pad.y - s.n * 0.35, s.n * 0.7, s.n * 0.7); }); }
+        if (!many) keepClear();
+        function name(s) {
+            var x = s.x + pad.x, y = s.y + pad.y, r = s.n * 0.58 + (s.f.flightId === found ? 9 : 2);
+            label(s.f.callsign, function (w) { return [[x + r, y], [x - r - w, y], [x - w / 2, y - r - 5], [x - w / 2, y + r + 5]]; }, s.c, s.sel);
+        }
+        // Parked aircraft never get a callsign. The opened flight comes first, then ATC (always), then the fastest aircraft.
+        if (prefs.labels) named.filter(function (s) { return s.sel; }).forEach(name);
+        if (z >= 5) towers.forEach(function (w) {
+            label((w.a.icao || 'CENTER') + (z >= 6 && w.a.icao ? ' ' + letters(w.a) : ''), function () { return [[w.p.x + w.r - 2, w.p.y - w.r - 7]]; }, w.tone);
+        });
+        if (prefs.labels && !many) named.filter(function (s) { return !s.sel; }).sort(function (a, b) { return b.f.speed - a.f.speed; }).forEach(name);
+        // Airport codes only get the space that is left, the busiest airports first
+        if (codes.length) {
+            if (many) keepClear();
+            towers.forEach(function (w) { take(w.p.x - w.r, w.p.y - w.r, 2 * w.r, 2 * w.r); });
+            codes.sort(function (a, b) { return b.n - a.n; }).forEach(function (c) {
+                if (atc.has(c.icao) && z >= 5) return;            // has its label with the open stations
+                var r = atc.has(c.icao) ? (z < 4 ? 5 : 8) + 3 : c.r + 3;
+                label(c.icao, function (w) { return [[c.x + r, c.y], [c.x - r - w, c.y], [c.x - w / 2, c.y - r - 5], [c.x - w / 2, c.y + r + 5]]; }, col.code);
             });
-            if (!many) named.filter(function (s) { return !s.sel; }).sort(function (a, b) { return b.f.speed - a.f.speed; }).forEach(name);
         }
     },
-    find: function (pt, reach) {          // nearest aircraft, then nearest ATC mark
+    find: function (pt, reach) {          // nearest aircraft, then nearest ATC mark, then an airport's dot
         var best = null, d0 = reach;
         this.spots.forEach(function (s) { var d = Math.hypot(s.x - pt.x, s.y - pt.y); if (d < d0) { d0 = d; best = { f: s.f }; } });
         if (!best) { d0 = Infinity; this.atcSpots.forEach(function (s) { var d = Math.hypot(s.x - pt.x, s.y - pt.y); if (d < Math.max(reach, s.r + 3) && d < d0) { d0 = d; best = { a: s.a }; } }); }
+        if (!best) { d0 = reach / 2 + 1; this.fieldSpots.forEach(function (s) { var d = Math.hypot(s.x - pt.x, s.y - pt.y); if (d < d0) { d0 = d; best = { p: s.p }; } }); }
         return best;
     }
 });
@@ -1082,7 +1134,7 @@ function makeMap() {
     map.on('click', function (e) {
         var x = layer.find(e.containerPoint, reach);
         if (found) { found = ''; layer.redraw(); }
-        if (x) { if (x.f) openFlight(x.f); else openAirport(x.a.key); }
+        if (x) { if (x.f) openFlight(x.f); else openAirport(x.a ? x.a.key : x.p.icao); }
         else if (sel && sel.kind === 'flight') deselect();
     });
     map.on('mousemove', function (e) {
@@ -1092,6 +1144,9 @@ function makeMap() {
         if (x.f) {
             var f = x.f, l = legs.get(f.flightId) || {}, from = l.from || (sel && sel.id === f.flightId ? startOf(sel) : ''), way = from || l.to ? (from || '----') + ' -> ' + (l.to || '----') : '';
             t.replaceChildren(f.callsign, h('small', {}, ', ' + (f.username || 'Anonymous')), '\n' + shortType(typeOf(f)) + (liveryOf(f) ? ', ' + liveryOf(f) : '') + '\n' + (isParked(f) ? 'Parked' : num(f.altitude) + ' ft'), h('small', {}, way ? ', ' + way : ''));
+        } else if (x.p) {
+            var st = airports.get(x.p.icao) || {};
+            t.replaceChildren(x.p.icao, h('small', {}, x.p.name ? ', ' + x.p.name : ''), '\n' + num(st.inboundFlightsCount || 0) + ' inbound, ' + num(st.outboundFlightsCount || 0) + ' outbound');
         } else t.replaceChildren((x.a.icao || 'Center') + '\n' + x.a.list.map(function (c) { return TYPES[c.type]; }).join(', '), h('small', {}, '\n' + names(x.a)));
         var w = map.getSize().x;
         t.style.left = Math.min(e.containerPoint.x + 14, w - t.offsetWidth - 6) + 'px'; t.style.top = (e.containerPoint.y + 14) + 'px';
@@ -1659,7 +1714,7 @@ async function loadFields() {
         keep('airports', fields);
     }
     fields.forEach(function (a) { if (!places.has(a.icao)) places.set(a.icao, a); });
-    drawTrack(); renderLeft(); if (!$('hits').hidden) search();
+    layer.redraw(); drawTrack(); renderLeft(); if (!$('hits').hidden) search();
 }
 function fieldAt(p, above) {       // the airport at a point of the trail that is no higher than this above it
     var best = 2, icao = '';       // nm. More would take KSAN for the navy field next to it (KNZY, 2.4 nm), which is not in the list.
@@ -1861,11 +1916,15 @@ function stations(a) {
 function names(a) { return Array.from(new Set(a.list.map(function (c) { return c.username || 'Anonymous'; }))).join(', '); }
 function online(ms) { return dur((Date.now() - ms) / MIN); }
 function atcView(box) {
-    var list = Array.from(atc.values()).sort(function (a, b) {          // people first, the bot at the bottom
-        return allBot(a) - allBot(b) || !a.icao - !b.icao || (a.icao || '').localeCompare(b.icao || '');
+    function open(a) { return new Set(a.list.map(function (c) { return c.type; })).size; }
+    function inbound(a) { return (airports.get(a.icao) || {}).inboundFlightsCount || 0; }
+    var list = Array.from(atc.values()).sort(function (a, b) {          // people first, the bot at the bottom; then the most stations, then the most inbound
+        return allBot(a) - allBot(b) || !a.icao - !b.icao || open(b) - open(a) || inbound(b) - inbound(a) || (a.icao || '').localeCompare(b.icao || '');
     });
     var busy = Array.from(airports.values()).filter(function (s) { return s.inboundFlightsCount > 0 && !atc.has(s.airportIcao); })
         .sort(function (a, b) { return b.inboundFlightsCount - a.inboundFlightsCount || a.airportIcao.localeCompare(b.airportIcao); }).slice(0, BUSIEST);
+    // An airport opened from its dot on the map, that is not in the list
+    if (sel && sel.kind === 'airport' && !atc.has(sel.id) && !busy.some(function (s) { return s.airportIcao === sel.id; }) && places.has(sel.id)) busy.push({ airportIcao: sel.id });
     var none = job('atc').next ? 'No controllers right now.' : 'Loading ATC…', rows = [];
     if (!list.length && !busy.length) { box.replaceChildren(h('div', { class: 'note' }, none)); return; }
     function row(a, i, kind, cells) {
@@ -2043,6 +2102,15 @@ function panel(side, open, sheet) {
     if (dx) map.panBy([dx, 0], { animate: false });                // the map itself stays where it is on the screen
     renderLeft();
 }
+// Filters and Map Settings open and close like Flight Plan and Legs, each on its own
+document.querySelectorAll('#filters .sec').forEach(function (b) {
+    b.append(svg(OPEN));
+    b.onclick = function () {
+        var open = b.getAttribute('aria-expanded') !== 'true';
+        b.setAttribute('aria-expanded', String(open)); $(b.getAttribute('aria-controls')).hidden = !open;
+        b.lastChild.replaceWith(svg(open ? OPEN : CLOSED));
+    };
+});
 // A row of buttons of which one is active
 function choices(id, list, get, set) {
     $(id).replaceChildren.apply($(id), list.map(function (c) {
@@ -2054,7 +2122,8 @@ function choices(id, list, get, set) {
     }));
 }
 choices('s-parked', [['on', 'ON', 'Always show parked aircraft'], ['off', 'OFF', 'Hide parked aircraft'], ['auto', 'AUTO', 'Show parked aircraft when you zoom in']], function () { return prefs.parked; }, function (v) { prefs.parked = v; });
-choices('s-labels', [[true, 'ON', 'Show callsigns and airport codes on the map'], [false, 'OFF', 'Hide them']], function () { return prefs.labels; }, function (v) { prefs.labels = v; });
+choices('s-labels', [[true, 'ON', 'Show callsigns on the map'], [false, 'OFF', 'Hide them']], function () { return prefs.labels; }, function (v) { prefs.labels = v; });
+choices('s-dots', [[true, 'ON', 'Show airports as dots on the map'], [false, 'OFF', 'Hide them'], ['labels', 'LABELS', 'Show the dots with their airport codes']], function () { return prefs.dots; }, function (v) { prefs.dots = v; });
 makeRange(RANGE.alt); makeRange(RANGE.gs); makeDots();
 $('signin').onclick = function () { signIn().catch(function (e) { $('gate-msg').textContent = e.message; }); };
 $('signout').onclick = function () { signOut(); };
@@ -2075,7 +2144,12 @@ $('b-theme').onclick = function () {
 };
 document.addEventListener('keydown', function (e) {
     if (e.key !== 'Escape') return;
-    if (!$('server-menu').hidden) { serverMenu(false); $('b-server').focus(); } else if (sel) deselect();
+    if (!$('server-menu').hidden) { serverMenu(false); $('b-server').focus(); }
+    else if (sel && sel.kind === 'flight') deselect();
+    else {
+        clearTimeout(typing); noteFilters();
+        if (latest.length) { clearFilter(latest[latest.length - 1]); refilter(); } else if (sel) deselect();
+    }
 });
 
 // ── Server: ES (6098) opens the list ──
