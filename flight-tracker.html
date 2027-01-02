@@ -176,6 +176,7 @@
         #today .sec { padding: 4px 10px 6px; margin-top: -6px; }
         #events { max-height: 34vh; overflow-y: auto; padding: 0 12px 0 16px; scrollbar-width: thin; scrollbar-color: var(--border-main) var(--bg-dark); }
         .event { position: relative; padding-bottom: 12px; line-height: 1.3; }
+        .event + .event { padding-top: 12px; border-top: 1px solid var(--border-faint); }
         .event a { color: inherit; text-decoration: none; }
         .event.over { color: var(--text-muted); }
         .event .title { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
@@ -1969,10 +1970,11 @@ async function loadDays() {
     } catch (e) { daysNext = Date.now() + 5 * MIN; }        // the last one stays
 }
 function dayKey(off) { return new Date(Date.now() - TURN + off * DAY).toISOString().slice(0, 10); }
-// The events of a day: those linked to it, and those at any time from 0600Z to 0600Z. Running and coming ones first.
+// The events of a day. Featured ones: on the days whose schedule links to them, and today while they are running.
+// Others: any time from 0600Z to 0600Z. Running and coming ones first.
 function eventsOn(key) {
     var from = Date.parse(key) + TURN, mine = (planned.days[key] || {}).events || [], now = Date.now();
-    return planned.events.filter(function (e) { return mine.includes(e.id) || (when(e.start) < from + DAY && when(e.end) > from); })
+    return planned.events.filter(function (e) { return mine.includes(e.id) || (e.star ? key === dayKey(0) && when(e.start) <= now && when(e.end) > now : when(e.start) < from + DAY && when(e.end) > from); })
         .sort(function (a, b) { return (when(a.end) <= now) - (when(b.end) <= now) || mine.includes(b.id) - mine.includes(a.id) || when(a.start) - when(b.start); });
 }
 function fieldName(icao) {
