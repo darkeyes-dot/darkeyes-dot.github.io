@@ -10,8 +10,9 @@
         script-src 'unsafe-inline' https://unpkg.com;
         style-src 'unsafe-inline' https://unpkg.com https://fonts.googleapis.com;
         font-src https://fonts.gstatic.com;
-        img-src 'self' data: https://unpkg.com https://server.arcgisonline.com https://webcdn.infiniteflight.com;
-        connect-src 'self' https://api.infiniteflight.com https://unpkg.com/leaflet@1.9.4/dist/leaflet.js.map
+        img-src 'self' data: https://unpkg.com https://server.arcgisonline.com https://webcdn.infiniteflight.com
+            https://raw.githubusercontent.com/darkeyes-dot/darkeyes-dot.github.io/atc-data/;
+        connect-src 'self' https://api.infiniteflight.com https://raw.githubusercontent.com/darkeyes-dot/darkeyes-dot.github.io/atc-data/ https://unpkg.com/leaflet@1.9.4/dist/leaflet.js.map
             https://overpass.private.coffee/api/interpreter https://overpass-api.de/api/interpreter">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css?family=B612:400,700|B612+Mono:400,700&display=swap" rel="stylesheet">
@@ -158,6 +159,34 @@
         .link { background: none; border: 0; border-bottom: 1px dotted var(--text-muted); padding: 0; }
         .link:hover, .link[aria-pressed="true"] { color: var(--accent-orange); border-color: var(--accent-orange); }
         .muted { color: var(--text-muted); }
+
+        /* ── THE DAY: featured airports and events, above the ATC list ── */
+        #today { flex: none; border-bottom: 1px solid var(--border-main); font-size: var(--fs-small); line-height: 1.6; }
+        #left-panel.sheet #today { display: none; }
+        .day { display: grid; grid-template-columns: 1fr max-content 1fr; align-items: stretch; height: 26px; border-bottom: 1px solid var(--border-main); color: var(--text-muted); }
+        .day span { align-self: center; padding: 0 6px; }
+        .day button { display: flex; align-items: center; padding: 0 15px; background: none; border: 0; }        /* each reaches to the date */
+        .day button:last-child { justify-content: flex-end; }
+        .day button:not(:disabled):hover { background: var(--bg-hover); color: var(--text-main); }
+        .day button:disabled { cursor: default; opacity: .3; }
+        .day button:focus-visible { outline-offset: -2px; }
+        .day svg { width: 7px; height: 7px; }
+        .plan { padding: 6px 10px; color: var(--text-muted); }
+        .plan b { font-weight: normal; color: var(--text-main); }
+        #today .sec { padding: 4px 10px 6px; margin-top: -6px; }
+        #events { max-height: 34vh; overflow-y: auto; padding: 0 12px 0 16px; scrollbar-width: thin; scrollbar-color: var(--border-main) var(--bg-dark); }
+        .event { position: relative; padding-bottom: 12px; line-height: 1.3; }
+        .event a { color: inherit; text-decoration: none; }
+        .event.over { color: var(--text-muted); }
+        .event .title { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+        .event .title a { min-width: 0; overflow-wrap: anywhere; }
+        .keep { white-space: nowrap; }
+        .star { flex: none; line-height: 0; margin: -4px -5px; padding: 4px 5px; color: var(--accent-orange); }
+        .star svg { width: 12px; height: 12px; }
+        /* the event's picture: a blurred strip with a light grain over it */
+        .banner { display: block; position: relative; height: 20px; margin-bottom: 7px; overflow: hidden; background: var(--bg-hover); border: 1px solid var(--border-main); }
+        .banner img { position: absolute; left: -8px; top: -8px; width: calc(100% + 16px); height: calc(100% + 16px); object-fit: cover; filter: blur(3px); }
+        .banner::after { content: ''; position: absolute; inset: 0; opacity: .22; mix-blend-mode: overlay; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 2.4 0 0 0 -.7'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E"), rgba(255, 255, 255, .12); }
 
         /* ── ATC LIST ── */
         table { width: 100%; border-collapse: separate; border-spacing: 0; table-layout: fixed; }
@@ -310,6 +339,8 @@
             #app.has-sheet #hits { max-height: calc(35vh - 62px); }
             #b-server { font-size: 12px; padding: 9px 4px; }
             #server-menu button { padding: 13px 11px; font-size: 12px; }
+            .day, .plan + .sec { min-height: 40px; }
+            .day { height: 40px; }
             th { font-size: 10px; line-height: 12px; }
             td { padding: 13px 6px; }
             .go { padding: 14px 10px; }
@@ -336,6 +367,7 @@
             .map-btns .btn { height: 38px; padding: 0 12px; font-size: 11px; }
             #b-server { padding: 9px 5px; }
             #server-menu button { padding: 12px 10px; }
+            .day { height: 38px; }
             td { padding: 12px 6px; }
             .go { padding: 13px 10px; }
             .icons { margin: -10px 0 -10px; }
@@ -350,6 +382,7 @@
         @media (max-height: 560px) {
             #flight { display: block; overflow-y: auto; }
             #wpts, #log { overflow: visible; }
+            #events { max-height: 25vh; }
         }
         @media (pointer: coarse) { #wpts, #log { margin-right: 0; } #log { padding-right: 6px; } }        /* no scrollbar beside the rows there */
         /* fingers need bigger targets, and 16px stops iPhones zooming into the box */
@@ -381,6 +414,7 @@
             <div id="status" role="status">Loading…</div>
             <button class="close" id="close-left" aria-label="Close list">X</button>
         </div>
+        <div id="today" hidden></div>
         <div id="list"></div>
         <div id="flight" hidden></div>
     </div>
@@ -446,6 +480,7 @@ var AUTH = 'https://api.infiniteflight.com/auth/v2/connect';
 var API = 'https://api.infiniteflight.com/public/v3';
 var THUMB = 'https://webcdn.infiniteflight.com/thumbnails/liveries/';
 var FORUM = 'https://community.infiniteflight.com/u/';
+var DAYS = 'https://raw.githubusercontent.com/darkeyes-dot/darkeyes-dot.github.io/atc-data/';      // filled by .github/workflows/atc-schedule.yml
 var SCOPE = 'openid profile offline_access';
 var SEC = 1000, MIN = 60 * SEC;
 
@@ -677,7 +712,7 @@ function canRun(j) {
     if (j.needs === 'flight') return !!sel && sel.kind === 'flight' && sel.track && !(sel.route && isParked(sel.f));      // a parked aircraft's trail doesn't change
     if (j.needs === 'plan') return !!sel && sel.kind === 'flight' && sel.hasPlan;
     if (j.needs === 'place') return !!missingPlace();
-    if (j.needs === 'start') return !fields && (searching || prefs.dots) || !fields && !!sel && sel.kind === 'flight' && !!sel.route && sel.route.length > 1;
+    if (j.needs === 'start') return !fields && (searching || prefs.dots || !!planned) || !fields && !!sel && sel.kind === 'flight' && !!sel.route && sel.route.length > 1;
     if (j.needs === 'airport') return !!sel && sel.kind === 'airport' && sel.hasAtc;
     return true;
 }
@@ -689,8 +724,9 @@ async function tick() {
     if (flightsAt && Date.now() - flightsAt > THROW_AWAY) clearLive();
     seen.forEach(function (v, k) { if (Date.now() - v.at > 10 * MIN) seen.delete(k); });
     if (sel && sel.gone && Date.now() - sel.goneAt > 10 * MIN) deselect();
+    if (!document.hidden) showDay();
     if (document.hidden || Date.now() - lastAction > IDLE_AFTER) { showStatus(); return; }
-    needTaxiways();
+    needTaxiways(); loadDays();
     showStatus();
     jobs.forEach(function (j) { if (j.mine && j.busy !== sel) launch(j); });
     if (!working) launch(jobs.find(function (j) { return !j.mine && ready(j); }));       // everything else one at a time
@@ -1902,7 +1938,7 @@ function renderLeft() {
     if (!map || $('left-panel').hidden) return;
     var flight = !!sel && sel.kind === 'flight', box = $(flight ? 'flight' : 'list'), inner = $('wpts') || $('log');
     var top = box.scrollTop, was = inner ? inner.id + inner.dataset.of : '', planTop = inner ? inner.scrollTop : 0, act = document.activeElement && box.contains(document.activeElement) && document.activeElement.dataset.act;
-    $('list').hidden = flight; $('flight').hidden = !flight;
+    $('list').hidden = flight; $('flight').hidden = !flight; showDay();
     if (flight) flightView(box); else { $('flight').replaceChildren(); atcView(box); }
     tidyDots(box);
     box.scrollTop = top;
@@ -1918,6 +1954,79 @@ function renderLeft() {
         inner.scrollTop = planTop;
     }
     if (act) { var again = Array.from(box.querySelectorAll('[data-act]')).find(function (e) { return e.dataset.act === act; }); if (again) again.focus({ preventScroll: true }); }
+}
+
+// ── The day: featured airports and community events, from a file that is renewed every hour. It costs no requests. ──
+var TURN = 6 * 60 * MIN;                 // the featured airports change at 0600Z
+var planned = null, daysNext = 0, dayOff = 0, eventsOpen = false, drawnDay = '';
+async function loadDays() {
+    if (Date.now() < daysNext) return;
+    daysNext = Date.now() + 15 * MIN;
+    try {
+        var r = await fetch(DAYS + 'days.json', { credentials: 'omit' });
+        if (!r.ok) throw r.status;
+        planned = await r.json(); showDay();
+    } catch (e) { daysNext = Date.now() + 5 * MIN; }        // the last one stays
+}
+function dayKey(off) { return new Date(Date.now() - TURN + off * DAY).toISOString().slice(0, 10); }
+// The events of a day: those linked to it, and those at any time from 0600Z to 0600Z. Running and coming ones first.
+function eventsOn(key) {
+    var from = Date.parse(key) + TURN, mine = (planned.days[key] || {}).events || [], now = Date.now();
+    return planned.events.filter(function (e) { return mine.includes(e.id) || (when(e.start) < from + DAY && when(e.end) > from); })
+        .sort(function (a, b) { return (when(a.end) <= now) - (when(b.end) <= now) || mine.includes(b.id) - mine.includes(a.id) || when(a.start) - when(b.start); });
+}
+function fieldName(icao) {
+    var p = places.get(icao) || {}, s = airports.get(icao) || {}, f = (fields || []).find(function (a) { return a.icao === icao; }) || {};
+    return p.name || f.name || s.airportName || planned.names[icao] || '';
+}
+function span(ms) {                      // 3 hours 46 minutes
+    var m = Math.max(1, Math.ceil(ms / MIN)), d = Math.floor(m / 1440), hr = Math.floor(m / 60) % 24, all = [[d, 'day'], [hr, 'hour'], [d ? 0 : m % 60, 'minute']];
+    return all.filter(function (x) { return x[0]; }).map(function (x) { return x[0] + ' ' + x[1] + (x[0] > 1 ? 's' : ''); }).join(' ');
+}
+function countdown(e) { var now = Date.now(); return now < when(e.start) ? 'Starts in ' + span(when(e.start) - now) : now < when(e.end) ? 'Ends in ' + span(when(e.end) - now) : 'Ended'; }
+function localTimes(e) {                 // in the time zone of this device
+    function d(t) { return t.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }); }
+    function c(t) { return t.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }); }
+    var a = new Date(when(e.start)), b = new Date(when(e.end));
+    return [h('span', { class: 'keep' }, d(a) + ' ' + c(a) + ' ➔'), ' ', h('span', { class: 'keep' }, (d(a) === d(b) ? '' : d(b) + ' ') + c(b))];
+}
+function showDay() {
+    var box = $('today');
+    box.hidden = !planned || (sel && sel.kind === 'flight') || (session ? session.worldType : prefs.world) !== 3;         // the schedule is for the Expert server
+    if (box.hidden || $('left-panel').hidden) return;
+    var keys = Object.keys(planned.days).filter(function (k) { var d = planned.days[k]; return d.route.length || d.more.length || d.events.length; }).concat(planned.events.map(function (e) { return e.start.slice(0, 10); })).sort();
+    var key = dayKey(dayOff), day = planned.days[key] || { route: [], more: [] }, list = eventsOn(key);
+    var first = key <= (keys[0] || key) || dayOff <= -7, last = key >= (keys[keys.length - 1] || key);
+    var drawn = JSON.stringify([key, first, last, day, day.route.concat(day.more).map(fieldName), eventsOpen, list, list.map(function (e) { return when(e.end) <= Date.now(); })]);
+    if (drawn === drawnDay) {            // only the countdowns move on
+        box.querySelectorAll('[data-event]').forEach(function (x) { var e = list[x.dataset.event], t = countdown(e); if (x.textContent !== t) x.textContent = t; });
+        return;
+    }
+    var act = box.contains(document.activeElement) && document.activeElement.dataset.act, top = $('events') && $('events').dataset.of === key ? $('events').scrollTop : 0;
+    drawnDay = drawn;
+    function step(by, name, off) { return h('button', { title: name, 'aria-label': name, 'data-act': name, disabled: off ? '' : null, onclick: function () { dayOff += by; showDay(); } }, svg(by < 0 ? CLOSED : '<path d="M1 0v10l8-5z" fill="currentColor"/>')); }
+    function field(icao) { var n = fieldName(icao); return [h('b', {}, icao), n ? ' ' + n : '']; }
+    var at = new Date(key + 'T00:00Z'), part = function (o) { o.timeZone = 'UTC'; return at.toLocaleDateString('en-US', o); };
+    box.replaceChildren(
+        h('div', { class: 'day' }, step(-1, 'Previous day', first), h('span', { title: 'From 0600Z to 0600Z the next day' }, part({ weekday: 'long' }) + ', ' + part({ month: 'short', day: 'numeric' }) + ' ' + part({ year: 'numeric' })), step(1, 'Next day', last)),
+        h('div', { class: 'plan' },
+            day.route.length ? h('div', { title: 'Featured route' }, day.route.map(function (i, n) { return [n ? ' ➔ ' : ''].concat(field(i)); }).flat()) : null,
+            day.more.map(function (i) { return h('div', { title: 'Featured airport' }, field(i)); }),
+            day.route.length || day.more.length ? null : planned.days[key] ? 'Featured airports to be announced.' : 'No ATC schedule for this day.'));
+    if (!list.length) return;
+    box.append(h('button', { class: 'sec', 'aria-expanded': String(eventsOpen), 'aria-controls': 'events', 'data-act': 'events', onclick: function () { eventsOpen = !eventsOpen; showDay(); } }, 'Events', h('i'), svg(eventsOpen ? OPEN : CLOSED)));
+    if (eventsOpen) box.append(h('div', { id: 'events', 'data-of': key }, list.map(function (e, i) {
+        var link = { target: '_blank', rel: 'noopener noreferrer', href: /^https:\/\/community\.infiniteflight\.com\//.test(e.url) ? e.url : null };
+        return h('div', { class: 'event' + (when(e.end) <= Date.now() ? ' over' : '') },
+            e.pic ? h('a', Object.assign({ class: 'banner', tabindex: '-1', 'aria-hidden': 'true' }, link), h('img', { src: DAYS + 'b/' + e.pic, alt: '', referrerpolicy: 'no-referrer', onerror: function () { this.parentNode.remove(); } })) : null,
+            h('div', { class: 'title' }, h('a', Object.assign({ 'data-act': 'event ' + e.id }, link), e.title),
+                e.star ? h('span', { class: 'star', role: 'img', title: 'Featured Event', 'aria-label': 'Featured Event' }, svg('<path d="M5 .3l1.450 3.050 3.300.450-2.400 2.300.6 3.300L5 7.800 2.050 9.400l.6-3.300L.25 3.800l3.300-.450z" fill="currentColor"/>')) : null),
+            e.by ? h('div', { class: 'muted' }, e.by) : null,
+            h('div', { title: e.start.slice(11, 16) + 'Z ➔ ' + e.end.slice(11, 16) + 'Z' }, localTimes(e)),
+            h('div', { 'data-event': i }, countdown(e)));
+    })));
+    if (top) $('events').scrollTop = top;
+    if (act) { var again = Array.from(box.querySelectorAll('[data-act]')).find(function (x) { return x.dataset.act === act; }); if (again) again.focus({ preventScroll: true }); }
 }
 
 // ── ATC ──

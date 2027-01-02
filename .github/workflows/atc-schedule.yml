@@ -1,0 +1,52 @@
+# Gets the ATC schedule and community events once an hour and puts them on the branch "atc-data",
+# where flight-tracker.html reads them. Nothing is written to main.
+name: ATC schedule
+
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/atc-schedule.py', '.github/workflows/atc-schedule.yml']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: atc-schedule
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: .github
+          persist-credentials: false
+
+      - name: Ask the API
+        env:
+          VEYRO_KEY: ${{ secrets.VEYRO_KEY }}
+        run: python3 .github/atc-schedule.py fetch "$RUNNER_TEMP/answers.json"
+
+      - name: Make the files
+        run: |
+          git clone --quiet --depth 1 --branch atc-data "https://github.com/$GITHUB_REPOSITORY.git" "$RUNNER_TEMP/old" || mkdir -p "$RUNNER_TEMP/old"
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --quiet pillow
+          "$RUNNER_TEMP/venv/bin/python" .github/atc-schedule.py build "$RUNNER_TEMP/answers.json" "$RUNNER_TEMP/old" "$RUNNER_TEMP/new"
+
+      # One commit that is replaced each time, so the repository doesn't grow
+      - name: Publish if something changed
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          [ -f "$RUNNER_TEMP/new/days.json" ] || exit 0
+          if diff -rq --exclude=.git "$RUNNER_TEMP/old" "$RUNNER_TEMP/new"; then echo "No changes."; exit 0; fi
+          cd "$RUNNER_TEMP/new"
+          git init --quiet --initial-branch=atc-data
+          git add -A
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit --quiet -m "ATC schedule and events"
+          git push --quiet --force "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY.git" atc-data
