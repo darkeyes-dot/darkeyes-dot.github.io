@@ -164,10 +164,8 @@
         #today { flex: none; border-bottom: 1px solid var(--border-main); font-size: var(--fs-small); line-height: 1.6; }
         #left-panel.sheet #today { display: none; }
         .day { display: grid; grid-template-columns: 1fr max-content 1fr; align-items: stretch; height: 26px; border-bottom: 1px solid var(--border-main); color: var(--text-muted); }
-        .day span { align-self: center; padding: 0 6px; }
         .day button { display: flex; align-items: center; padding: 0 15px; background: none; border: 0; }        /* each reaches to the date */
         .day button:last-child { justify-content: flex-end; }
-        .day button:not(:disabled):hover { background: var(--bg-hover); color: var(--text-main); }
         .day button:disabled { cursor: default; opacity: .3; }
         .day button:focus-visible { outline-offset: -2px; }
         .day svg { width: 7px; height: 7px; }
@@ -1999,7 +1997,7 @@ function showDay() {
     var keys = Object.keys(planned.days).filter(function (k) { var d = planned.days[k]; return d.route.length || d.more.length || d.events.length; }).concat(planned.events.map(function (e) { return e.start.slice(0, 10); })).sort();
     var key = dayKey(dayOff), day = planned.days[key] || { route: [], more: [] }, list = eventsOn(key);
     var first = key <= (keys[0] || key) || dayOff <= -7, last = key >= (keys[keys.length - 1] || key);
-    var drawn = JSON.stringify([key, first, last, day, day.route.concat(day.more).map(fieldName), eventsOpen, list, list.map(function (e) { return when(e.end) <= Date.now(); })]);
+    var drawn = JSON.stringify([key, !dayOff, first, last, day, day.route.concat(day.more).map(fieldName), eventsOpen, list, list.map(function (e) { return when(e.end) <= Date.now(); })]);
     if (drawn === drawnDay) {            // only the countdowns move on
         box.querySelectorAll('[data-event]').forEach(function (x) { var e = list[x.dataset.event], t = countdown(e); if (x.textContent !== t) x.textContent = t; });
         return;
@@ -2010,7 +2008,7 @@ function showDay() {
     function field(icao) { var n = fieldName(icao); return [h('b', {}, icao), n ? ' ' + n : '']; }
     var at = new Date(key + 'T00:00Z'), part = function (o) { o.timeZone = 'UTC'; return at.toLocaleDateString('en-US', o); };
     box.replaceChildren(
-        h('div', { class: 'day' }, step(-1, 'Previous day', first), h('span', { title: 'From 0600Z to 0600Z the next day' }, part({ weekday: 'long' }) + ', ' + part({ month: 'short', day: 'numeric' }) + ' ' + part({ year: 'numeric' })), step(1, 'Next day', last)),
+        h('div', { class: 'day' }, step(-1, 'Previous day', first), h('button', { title: dayOff ? 'Back to today' : 'Today, until 0600Z', 'data-act': 'today', onclick: function () { dayOff = 0; showDay(); } }, part({ weekday: 'long' }) + ', ' + part({ month: 'short', day: 'numeric' }) + ' ' + part({ year: 'numeric' })), step(1, 'Next day', last)),
         h('div', { class: 'plan' },
             day.route.length ? h('div', { title: 'Featured route' }, day.route.map(function (i, n) { return [n ? ' ➔ ' : ''].concat(field(i)); }).flat()) : null,
             day.more.map(function (i) { return h('div', { title: 'Featured airport' }, field(i)); }),
