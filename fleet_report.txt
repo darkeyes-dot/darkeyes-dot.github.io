@@ -1,4 +1,4 @@
-Saved 5 new picture(s), 464 already there.
+Saved 6 new picture(s), 469 already there.
 
 Aircraft not found on either site (add to AIRCRAFT_PAGES or JAN_TYPES if it is there under another name):
   - Boeing 747-SCA  (1 liveries)
