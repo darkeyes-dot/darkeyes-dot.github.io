@@ -482,6 +482,7 @@ document.addEventListener('click', function(e) {
     var id = b.getAttribute('data-list');
     listPage[id] = (listPage[id] || 0) + (+b.getAttribute('data-dir'));
     document.getElementById('tl-' + id).innerHTML = listInner(id);
+    lineUpRoutes();
 });
 
 // ═══════════════════════════════════════════════════════════
@@ -576,7 +577,6 @@ function renderGeneral() {
         if (!f.aircraft) return;
         (ac[f.aircraft] = ac[f.aircraft] || { label: f.aircraft, count: 0 }).count++;
     });
-    var countCols = 'minmax(0, 420px) 60px';
     var halfCols = 'minmax(0, max-content) 64px';     // aircraft + liveries share one row; counts sit just after the longest name
     function nameCount(a) { return '<span class="nm" title="' + esc(a.label) + '">' + esc(a.label) + '</span><span class="ct r">' + num(a.count) + '</span>'; }
     var aircraftHtml = label('Most Flown Aircraft') + topList('gen-aircraft', rank(ac), halfCols, nameCount);
@@ -598,7 +598,7 @@ function renderGeneral() {
         (rt[k] = rt[k] || { label: p[0] + ' ' + DASH + ' ' + p[1], count: 0 }).count++;
     });
     var routes = rank(rt).filter(function(r) { return r.count > 1; });
-    html += block(label('Most Flown Routes', 'both directions') + topList('gen-routes', routes, countCols, nameCount, 'No route flown more than once yet'));
+    html += block(label('Most Flown Routes', 'both directions') + topList('gen-routes', routes, halfCols, nameCount, 'No route flown more than once yet'));
 
     var longest = fl.filter(function(f) { return f.mins; }).sort(function(a, b) { return b.mins - a.mins || a.no - b.no; });
     html += block(label('Longest Flights') + '<div class="scroll-x">' + topList('gen-longest', longest, 'minmax(250px, auto) 110px 250px auto', function(f) {
@@ -626,7 +626,15 @@ function renderGeneral() {
         }).join('') + '</div></div>');
 
     el.innerHTML = html;
+    lineUpRoutes();
 }
+
+// The route counts stand under the aircraft counts, whose place depends on the longest aircraft name shown
+function lineUpRoutes() {
+    var from = document.querySelector('#tl-gen-aircraft .tl-rows'), to = document.querySelector('#tl-gen-routes .tl-rows');
+    if (from && to) to.style.gridTemplateColumns = '22px minmax(max-content, ' + getComputedStyle(from).gridTemplateColumns.split(' ')[1] + ') 64px';
+}
+window.addEventListener('resize', lineUpRoutes);
 
 // ── IFAET ──
 function renderIfaet() {
